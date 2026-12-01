@@ -59,30 +59,29 @@ public class ScenarioRepository {
      * In the future, this can be replaced with Firestore loading.
      */
     private void initializeScenarios() {
-        // Temporarily only create Earthquake scenario to debug
         try {
             ImmersiveScenario earthquake = createEarthquakeScenario();
             scenarioCache.put("earthquake_first_60_seconds", earthquake);
         } catch (Exception e) {
             throw new RuntimeException("Failed to create earthquake scenario: " + e.getMessage(), e);
         }
-        
-        // Comment out other scenarios temporarily
-        /*
+
         try {
             ImmersiveScenario typhoon = createTyphoonScenario();
-            scenarioCache.put("typhoon_house_defender", typhoon);
+            scenarioCache.put("typhoon_safe_choice", typhoon);
         } catch (Exception e) {
-            System.err.println("Failed to create typhoon scenario: " + e.getMessage());
+            throw new RuntimeException("Failed to create typhoon scenario: " + e.getMessage(), e);
         }
-        
+
+        // Comment out other scenarios temporarily
+        /*
         try {
             ImmersiveScenario flood = createFloodScenario();
             scenarioCache.put("flood_rescue", flood);
         } catch (Exception e) {
             System.err.println("Failed to create flood scenario: " + e.getMessage());
         }
-        
+
         try {
             ImmersiveScenario fire = createFireScenario();
             scenarioCache.put("fire_escape", fire);
@@ -330,31 +329,215 @@ public class ScenarioRepository {
         scenario.addStep(feedbackStep);
     }
 
+    private void createTyphoonSteps(ImmersiveScenario scenario) {
+        // Step 1: DISASTER WARNING
+        ScenarioStep warningStep = new ScenarioStep();
+        warningStep.setId("step_typhoon_warning");
+        warningStep.setPhase(ScenarioPhase.WARNING);
+        warningStep.setTitle("⚠️ TYPHOON WARNING");
+        warningStep.setDescription("LOCATION: You are at home in a suburban house in a coastal area.\n\nSITUATION: Official weather authorities have raised Typhoon Signal Number 3 in your area. The typhoon is expected to make landfall within 12 hours with sustained winds of 121-170 km/h and heavy rainfall.\n\nSAFETY NOTE: You have time to prepare, but conditions will deteriorate rapidly. Your decisions now will determine your safety during the storm.");
+        warningStep.setAnimationUrl("typhoon_warning.json");
+        warningStep.setSoundUrl("typhoon_alert.mp3");
+        warningStep.setTimeLimitSeconds(10);
+
+        ScenarioStepChoice startChoice = new ScenarioStepChoice();
+        startChoice.setId("choice_start_typhoon");
+        startChoice.setText("I'm ready to start");
+        startChoice.setCorrect(true);
+        startChoice.setNextStepId("step_typhoon_situation");
+        warningStep.addChoice(startChoice);
+
+        scenario.addStep(warningStep);
+        scenario.setFirstStepId("step_typhoon_warning");
+
+        // Step 2: EVALUATE THE SITUATION
+        ScenarioStep situationStep = new ScenarioStep();
+        situationStep.setId("step_typhoon_situation");
+        situationStep.setPhase(ScenarioPhase.SITUATION_EVALUATION);
+        situationStep.setTitle("What should you do NOW?");
+        situationStep.setDescription("CURRENT CONDITIONS:\n• Wind speed: 65 km/h (growing stronger)\n• Rainfall: Moderate, expected to intensify\n• Your home: Two-story house with reinforced roof\n• Location: Low-lying coastal area, 2km from evacuation center\n• Evacuation order: NOT YET ISSUED, but being considered\n\nADDITIONAL INFO:\n• Nearby river is rising but still within banks\n• Emergency broadcast advising residents to prepare\n• Some neighbors are beginning to evacuate voluntarily\n\nTIME: You have approximately 6 hours before conditions become too dangerous to travel.\n\nQUESTION: What is your immediate action?");
+
+        ScenarioStepChoice typhoonChoice1 = new ScenarioStepChoice();
+        typhoonChoice1.setId("typhoon_prepare");
+        typhoonChoice1.setText("Prepare home and gather emergency supplies");
+        typhoonChoice1.setDescription("Secure windows, gather supplies, monitor official updates");
+        typhoonChoice1.setCorrect(true);
+        typhoonChoice1.setExplanation("✓ CORRECT! Preparation is critical before evacuation becomes mandatory. Securing your home prevents damage and gathering supplies ensures you're ready whether you stay or evacuate. Monitoring official broadcasts ensures you follow proper protocols.");
+        typhoonChoice1.setHealthImpact(0);
+        typhoonChoice1.setNextStepId("step_typhoon_supplies");
+
+        ScenarioStepChoice typhoonChoice2 = new ScenarioStepChoice();
+        typhoonChoice2.setId("typhoon_evacuate_now");
+        typhoonChoice2.setText("Evacuate immediately to the evacuation center");
+        typhoonChoice2.setDescription("Leave now before conditions worsen");
+        typhoonChoice2.setCorrect(false);
+        typhoonChoice2.setExplanation("✗ INCORRECT! Evacuating when no order has been issued can cause unnecessary road congestion and strain on evacuation centers. Stay at home and prepare unless an official evacuation order is issued. Only evacuate if your home is in immediate danger.");
+        typhoonChoice2.setHealthImpact(-15);
+        typhoonChoice2.setNextStepId("step_typhoon_supplies");
+
+        ScenarioStepChoice typhoonChoice3 = new ScenarioStepChoice();
+        typhoonChoice3.setId("typhoon_wait");
+        typhoonChoice3.setText("Wait and see if the situation worsens");
+        typhoonChoice3.setDescription("Monitor the situation before taking action");
+        typhoonChoice3.setCorrect(false);
+        typhoonChoice3.setExplanation("✗ INCORRECT! Waiting without preparation is dangerous. Typhoon conditions can deteriorate rapidly, leaving you unprepared. Always prepare early when warnings are issued, even if evacuation isn't ordered yet.");
+        typhoonChoice3.setHealthImpact(-25);
+        typhoonChoice3.setNextStepId("step_typhoon_supplies");
+
+        situationStep.addChoice(typhoonChoice1);
+        situationStep.addChoice(typhoonChoice2);
+        situationStep.addChoice(typhoonChoice3);
+
+        scenario.addStep(situationStep);
+
+        // Step 3: SELECT EMERGENCY SUPPLIES
+        ScenarioStep suppliesStep = new ScenarioStep();
+        suppliesStep.setId("step_typhoon_supplies");
+        suppliesStep.setPhase(ScenarioPhase.SUPPLIES_SELECTION);
+        suppliesStep.setTitle("Select Emergency Supplies");
+        suppliesStep.setDescription("The typhoon is approaching. You need to gather your emergency supplies before conditions worsen.\n\nINSTRUCTIONS: Select up to 10 items from the available supplies. Consider weight, importance, and whether they will help you survive in your home or during evacuation.\n\nHINT: Essential items include communication, lighting, medical supplies, food, water, and documents. Avoid heavy non-essential items that will slow you down if evacuation becomes necessary.");
+        suppliesStep.setRequiresSupplies(true);
+        suppliesStep.setMaxSuppliesAllowed(10);
+        suppliesStep.setTimeLimitSeconds(45);
+        suppliesStep.setTerminal(false);
+
+        scenario.addStep(suppliesStep);
+
+        // Step 4: CHOOSE PREPAREDNESS OR EVACUATION ACTION
+        ScenarioStep evacuationStep = new ScenarioStep();
+        evacuationStep.setId("step_typhoon_evacuation");
+        evacuationStep.setPhase(ScenarioPhase.EVACUATION_ACTIONS);
+        evacuationStep.setTitle("Evacuation Decision");
+        evacuationStep.setDescription("CONDITION UPDATE: 4 hours later.\n\nNEW SITUATION:\n• Wind speed: 110 km/h (dangerous conditions approaching)\n• Rainfall: Heavy, street flooding beginning\n• Official broadcast: Evacuation order NOT YET issued for your zone\n• Nearby river: Rising quickly, approaching warning level\n• Emergency alert: Residents in low-lying areas advised to consider voluntary evacuation\n\nYOUR HOME STATUS:\n• Windows and doors secured\n• Emergency supplies gathered\n• Some roof tiles loose but structure appears sound\n\nQUESTION: What is your decision now?");
+
+        ScenarioStepChoice evacChoice1 = new ScenarioStepChoice();
+        evacChoice1.setId("typhoon_stay_secure");
+        evacChoice1.setText("Stay in secured home, continue monitoring");
+        evacChoice1.setDescription("Remain in prepared home, monitor official updates");
+        evacChoice1.setCorrect(true);
+        evacChoice1.setExplanation("✓ CORRECT! Your home is secured and you have supplies. Since no evacuation order has been issued, staying put with continued monitoring is appropriate. Your home provides better shelter than travel in dangerous conditions. Be ready to evacuate if conditions worsen or an order is issued.");
+        evacChoice1.setHealthImpact(0);
+        evacChoice1.setNextStepId("step_typhoon_conditions");
+
+        ScenarioStepChoice evacChoice2 = new ScenarioStepChoice();
+        evacChoice2.setId("typhoon_evacuate_now");
+        evacChoice2.setText("Evacuate now to the evacuation center");
+        evacChoice2.setDescription("Leave immediately to reach safety");
+        evacChoice2.setCorrect(false);
+        evacChoice2.setExplanation("✗ INCORRECT! Traveling in 110 km/h winds is extremely dangerous. Flying debris, fallen trees, and flooded roads pose severe risks. The evacuation center may be full. Stay in your secured home unless an official evacuation order is issued or your home becomes unsafe.");
+        evacChoice2.setHealthImpact(-40);
+        evacChoice2.setNextStepId("step_typhoon_conditions");
+
+        ScenarioStepChoice evacChoice3 = new ScenarioStepChoice();
+        evacChoice3.setId("typhoon_ignore_warnings");
+        evacChoice3.setText("Continue normal activities, ignore warnings");
+        evacChoice3.setDescription("Go about your day as usual");
+        evacChoice3.setCorrect(false);
+        evacChoice3.setExplanation("✗ INCORRECT! Ignoring typhoon warnings is life-threatening. Conditions will rapidly become too dangerous for normal activities. You must take shelter in a secure interior room away from windows. Disregarding warnings puts you at high risk of injury from wind and debris.");
+        evacChoice3.setHealthImpact(-50);
+        evacChoice3.setNextStepId("step_typhoon_conditions");
+
+        evacuationStep.addChoice(evacChoice1);
+        evacuationStep.addChoice(evacChoice2);
+        evacuationStep.addChoice(evacChoice3);
+
+        scenario.addStep(evacuationStep);
+
+        // Step 5: FACE CHANGING CONDITIONS
+        ScenarioStep conditionsStep = new ScenarioStep();
+        conditionsStep.setId("step_typhoon_conditions");
+        conditionsStep.setPhase(ScenarioPhase.CHANGING_CONDITIONS);
+        conditionsStep.setTitle("⚠️ CONDITION UPDATE!");
+        conditionsStep.setDescription("CONDITION UPDATE: 2 hours later - typhoon conditions have intensified.\n\nNEW HAZARDS:\n• Wind speed: 150 km/h (extremely dangerous)\n• Official evacuation order NOW ISSUED for your zone\n• Nearby river: Flooding streets near your home\n• Roof damage: Several tiles blown off, water entering attic\n• Power outage: No electricity\n• Communication: Phone lines intermittent\n\nCRITICAL DECISION: You must decide whether to evacuate now or shelter in place.");
+        conditionsStep.setAnimationUrl("typhoon_conditions.json");
+        conditionsStep.setSoundUrl("typhoon_conditions_sound.mp3");
+
+        DisasterCondition floodCondition = new DisasterCondition();
+        floodCondition.setId("street_flooding");
+        floodCondition.setDescription("Street flooding blocking evacuation routes");
+        floodCondition.setSeverity("HIGH");
+        floodCondition.setTimeToImpact(0);
+        floodCondition.setEffectOnPlayer("Evacuation routes partially blocked, travel extremely dangerous");
+        floodCondition.setRecommendedAction("If evacuation necessary, use highest ground route, avoid flooded areas");
+        floodCondition.setLifeThreatening(true);
+        conditionsStep.addCondition(floodCondition);
+
+        ScenarioStepChoice conditionChoice1 = new ScenarioStepChoice();
+        conditionChoice1.setId("typhoon_evacuate_final");
+        conditionChoice1.setText("Evacuate immediately using safest route");
+        conditionChoice1.setDescription("Leave now despite conditions, avoid flooded areas");
+        conditionChoice1.setCorrect(true);
+        conditionChoice1.setExplanation("✓ CORRECT! With an official evacuation order and roof damage, evacuation is now necessary despite conditions. Use the highest ground route, avoid flooded streets, move quickly but carefully. Your preparations give you the best chance of safe evacuation.");
+        conditionChoice1.setHealthImpact(-10);
+        conditionChoice1.setNextStepId("step_typhoon_consequences");
+
+        ScenarioStepChoice conditionChoice2 = new ScenarioStepChoice();
+        conditionChoice2.setId("typhoon_shelter_in_place");
+        conditionChoice2.setText("Shelter in place, move to interior room");
+        conditionChoice2.setDescription("Stay in home, move to safest interior location");
+        conditionChoice2.setCorrect(false);
+        conditionChoice2.setExplanation("✗ INCORRECT! With official evacuation order and roof damage (water entering), sheltering in place is too dangerous. The roof may fail completely, and rising floodwaters could trap you. When an evacuation order is issued during roof damage, you must evacuate while routes are still passable.");
+        conditionChoice2.setHealthImpact(-35);
+        conditionChoice2.setNextStepId("step_typhoon_consequences");
+
+        conditionsStep.addChoice(conditionChoice1);
+        conditionsStep.addChoice(conditionChoice2);
+
+        scenario.addStep(conditionsStep);
+
+        // Step 6: EXPERIENCE CONSEQUENCES
+        ScenarioStep consequencesStep = new ScenarioStep();
+        consequencesStep.setId("step_typhoon_consequences");
+        consequencesStep.setPhase(ScenarioPhase.CONSEQUENCES);
+        consequencesStep.setTitle("Consequences");
+        consequencesStep.setDescription("You have reached the evacuation center (or sheltered successfully). Emergency responders are present and conditions are being monitored.\n\nYour decisions throughout the scenario have determined your safety and preparedness level.\n\nThe final results will show how well you handled each critical decision point during the typhoon.");
+        consequencesStep.setAnimationUrl("shelter_safe.json");
+
+        ScenarioStepChoice consequenceChoice = new ScenarioStepChoice();
+        consequenceChoice.setId("typhoon_consequence_view_feedback");
+        consequenceChoice.setText("View my detailed performance");
+        consequenceChoice.setDescription("See complete analysis and scoring");
+        consequenceChoice.setCorrect(true);
+        consequenceChoice.setNextStepId("step_typhoon_feedback");
+
+        consequencesStep.addChoice(consequenceChoice);
+
+        scenario.addStep(consequencesStep);
+
+        // Step 7: RECEIVE PREPAREDNESS FEEDBACK
+        ScenarioStep feedbackStep = new ScenarioStep();
+        feedbackStep.setId("step_typhoon_feedback");
+        feedbackStep.setPhase(ScenarioPhase.FEEDBACK);
+        feedbackStep.setTitle("Typhoon Preparedness Feedback");
+        feedbackStep.setDescription("Your complete performance analysis will show what you did well, what could be improved, and practical tips for typhoon preparedness.");
+        feedbackStep.setTerminal(true);
+
+        scenario.addStep(feedbackStep);
+    }
+
     // Basic scenarios for other disaster types (can be expanded in future phases)
     private ImmersiveScenario createTyphoonScenario() {
         ImmersiveScenario scenario = new ImmersiveScenario();
-        scenario.setId("typhoon_house_defender");
+        scenario.setId("typhoon_safe_choice");
         scenario.setType(DisasterSimulationType.TYPHOON);
-        scenario.setTitle("Typhoon House Defender");
-        scenario.setDescription("Secure your home against a powerful typhoon.");
-        scenario.setWarningMessage("A typhoon is approaching with strong winds and heavy rain.");
+        scenario.setTitle("TYPHOON: THE SAFE CHOICE");
+        scenario.setDescription("Receive an official typhoon warning while at home. Assess your location, prepare supplies, secure your home, and decide whether to evacuate based on official instructions and local hazards.");
+        scenario.setWarningMessage("⚠️ TYPHOON WARNING: Signal Number 3 raised in your area. Strong winds and heavy rainfall expected within 12 hours. Prepare immediately and monitor official advisories.");
         scenario.setWarningAnimationUrl("typhoon_warning.json");
         scenario.setWarningSoundUrl("typhoon_alert.mp3");
+        scenario.setImageUrl("https://example.com/typhoon_scene.jpg");
         scenario.setMaxSuppliesAllowed(10);
-        scenario.setTotalTimeLimitSeconds(600);
-        scenario.setXpReward(150);
-        scenario.setCoinReward(75);
-        scenario.setDifficulty(3);
+        scenario.setTotalTimeLimitSeconds(300);
+        scenario.setXpReward(120);
+        scenario.setCoinReward(60);
+        scenario.setDifficulty(2);
         scenario.setUnlocked(true);
-        scenario.setAvailableSupplies(createTyphoonSupplies());
-        
-        // Add basic structure - will be fully implemented in future phase
-        ScenarioStep warningStep = new ScenarioStep("step_typhoon_warning", ScenarioPhase.WARNING, 
-                "TYPHOON WARNING", "Typhoon approaching. Secure your home.");
-        warningStep.setTerminal(true);
-        scenario.addStep(warningStep);
-        scenario.setFirstStepId("step_typhoon_warning");
-        
+
+        List<EmergencySupply> supplies = createTyphoonSupplies();
+        scenario.setAvailableSupplies(supplies);
+
+        createTyphoonSteps(scenario);
+
         return scenario;
     }
 
@@ -412,11 +595,22 @@ public class ScenarioRepository {
 
     private List<EmergencySupply> createTyphoonSupplies() {
         List<EmergencySupply> supplies = new ArrayList<>();
+
         supplies.add(new EmergencySupply("1", "Flashlight", "Essential during power outages", "", 1, 10, true, "Lighting"));
-        supplies.add(new EmergencySupply("2", "First Aid Kit", "Critical for injuries", "", 2, 10, true, "Medical"));
-        supplies.add(new EmergencySupply("3", "Water Bottle", "Stay hydrated", "", 1, 9, true, "Food & Water"));
-        supplies.add(new EmergencySupply("4", "Radio", "Weather updates", "", 1, 8, true, "Communication"));
-        supplies.add(new EmergencySupply("5", "Emergency Blanket", "Protection from wind/rain", "", 1, 7, true, "Shelter"));
+        supplies.add(new EmergencySupply("2", "First Aid Kit", "Critical for injuries from debris", "", 2, 10, true, "Medical"));
+        supplies.add(new EmergencySupply("3", "Water Bottle (3-day supply)", "Stay hydrated", "", 3, 10, true, "Food & Water"));
+        supplies.add(new EmergencySupply("4", "Battery-powered Radio", "Weather updates and official advisories", "", 1, 9, true, "Communication"));
+        supplies.add(new EmergencySupply("5", "Emergency Blanket", "Protection from cold and dampness", "", 1, 8, true, "Shelter"));
+        supplies.add(new EmergencySupply("6", "Duct Tape", "Seal windows and secure loose items", "", 0, 8, true, "Tools"));
+        supplies.add(new EmergencySupply("7", "Important Documents", "ID, insurance, medical info (waterproof)", "", 0, 7, true, "Documents"));
+        supplies.add(new EmergencySupply("8", "Cell Phone Charger", "Keep phone powered for emergencies", "", 1, 7, true, "Communication"));
+        supplies.add(new EmergencySupply("9", "Canned Food", "Non-perishable food supply", "", 2, 6, true, "Food & Water"));
+        supplies.add(new EmergencySupply("10", "Whistle", "Signal for help if trapped", "", 0, 6, true, "Signaling"));
+        supplies.add(new EmergencySupply("11", "Portable Generator", "Power backup (fuel needed)", "", 15, 5, false, "Equipment"));
+        supplies.add(new EmergencySupply("12", "Lawn Furniture", "Not essential - secure or bring inside", "", 5, -3, false, "Outdoor"));
+        supplies.add(new EmergencySupply("13", "Electronics", "TV, gaming systems - not essential", "", 8, -5, false, "Electronics"));
+        supplies.add(new EmergencySupply("14", "Heavy Tools", "Not needed for immediate survival", "", 10, -4, false, "Tools"));
+
         return supplies;
     }
 

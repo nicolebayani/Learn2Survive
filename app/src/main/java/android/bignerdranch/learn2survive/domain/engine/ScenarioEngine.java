@@ -408,12 +408,23 @@ public class ScenarioEngine {
     private int calculateSituationScore() {
         // 20 points for situation evaluation
         String decision = state.getPhaseDecisions().get(ScenarioPhase.SITUATION_EVALUATION.name());
-        if ("choice_drop_cover".equals(decision)) {
-            return 20; // Correct immediate action
-        } else if ("choice_run_outside".equals(decision)) {
-            return 5; // Very dangerous
-        } else if ("choice_grab_bag".equals(decision)) {
-            return 8; // Poor prioritization
+
+        if (scenario.getId().equals("earthquake_first_60_seconds")) {
+            if ("choice_drop_cover".equals(decision)) {
+                return 20; // Correct immediate action
+            } else if ("choice_run_outside".equals(decision)) {
+                return 5; // Very dangerous
+            } else if ("choice_grab_bag".equals(decision)) {
+                return 8; // Poor prioritization
+            }
+        } else if (scenario.getId().equals("typhoon_safe_choice")) {
+            if ("typhoon_prepare".equals(decision)) {
+                return 20; // Correct immediate action
+            } else if ("typhoon_evacuate_now".equals(decision)) {
+                return 5; // Evacuating without order
+            } else if ("typhoon_wait".equals(decision)) {
+                return 8; // Waiting without preparation
+            }
         }
         return 0;
     }
@@ -484,12 +495,23 @@ public class ScenarioEngine {
     private int calculateEvacuationScore() {
         // 25 points for evacuation decisions
         String decision = state.getPhaseDecisions().get(ScenarioPhase.EVACUATION_ACTIONS.name());
-        if ("evac_stairs".equals(decision)) {
-            return 25; // Correct evacuation method
-        } else if ("evac_elevator".equals(decision)) {
-            return 0; // Extremely dangerous
-        } else if ("evac_wait".equals(decision)) {
-            return 8; // Poor decision
+
+        if (scenario.getId().equals("earthquake_first_60_seconds")) {
+            if ("evac_stairs".equals(decision)) {
+                return 25; // Correct evacuation method
+            } else if ("evac_elevator".equals(decision)) {
+                return 0; // Extremely dangerous
+            } else if ("evac_wait".equals(decision)) {
+                return 8; // Poor decision
+            }
+        } else if (scenario.getId().equals("typhoon_safe_choice")) {
+            if ("typhoon_stay_secure".equals(decision)) {
+                return 25; // Correct decision - stay prepared
+            } else if ("typhoon_evacuate_now".equals(decision)) {
+                return 5; // Evacuating without order in dangerous conditions
+            } else if ("typhoon_ignore_warnings".equals(decision)) {
+                return 0; // Extremely dangerous - ignoring warnings
+            }
         }
         return 0;
     }
@@ -497,10 +519,19 @@ public class ScenarioEngine {
     private int calculateAdaptabilityScore() {
         // 25 points for adaptability to changing conditions
         String decision = state.getPhaseDecisions().get(ScenarioPhase.CHANGING_CONDITIONS.name());
-        if ("condition_adapt".equals(decision)) {
-            return 25; // Good adaptation
-        } else if ("condition_ignore".equals(decision)) {
-            return 5; // Poor adaptation
+
+        if (scenario.getId().equals("earthquake_first_60_seconds")) {
+            if ("condition_adapt".equals(decision)) {
+                return 25; // Good adaptation
+            } else if ("condition_ignore".equals(decision)) {
+                return 5; // Poor adaptation
+            }
+        } else if (scenario.getId().equals("typhoon_safe_choice")) {
+            if ("typhoon_evacuate_final".equals(decision)) {
+                return 25; // Correct - evacuate when ordered with roof damage
+            } else if ("typhoon_shelter_in_place".equals(decision)) {
+                return 5; // Poor - sheltering with roof damage and evacuation order
+            }
         }
         return 0;
     }

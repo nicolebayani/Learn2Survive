@@ -518,7 +518,10 @@ public class ImmersiveScenarioActivity extends AppCompatActivity {
         hideAllScreens();
         feedbackScreen.setVisibility(View.VISIBLE);
 
-        feedbackTitleTextView.setText("EARTHQUAKE PREPAREDNESS FEEDBACK");
+        String scenarioId = scenario.getId();
+        boolean isTyphoon = "typhoon_safe_choice".equals(scenarioId);
+
+        feedbackTitleTextView.setText(isTyphoon ? "TYPHOON PREPAREDNESS FEEDBACK" : "EARTHQUAKE PREPAREDNESS FEEDBACK");
 
         if (result.isSurvived()) {
             survivalStatusTextView.setText("✓ SURVIVED");
@@ -578,14 +581,26 @@ public class ImmersiveScenarioActivity extends AppCompatActivity {
         feedback.append("═══════════════════════════════════\n");
         feedback.append("PRACTICAL PREPAREDNESS TIPS\n");
         feedback.append("═══════════════════════════════════\n\n");
-        feedback.append("✓ Practice DROP, COVER, and HOLD ON regularly\n");
-        feedback.append("✓ Secure heavy furniture to walls\n");
-        feedback.append("✓ Create and maintain an emergency supply kit\n");
-        feedback.append("✓ Identify safe spots in each room of your home\n");
-        feedback.append("✓ Know your evacuation routes and meeting points\n");
-        feedback.append("✓ Stay away from windows, glass, and heavy objects\n");
-        feedback.append("✓ Never use elevators during/after earthquakes\n");
-        feedback.append("✓ Move to open areas away from buildings after shaking\n");
+
+        if (isTyphoon) {
+            feedback.append("✓ Monitor official weather broadcasts and evacuation orders\n");
+            feedback.append("✓ Secure windows, doors, and outdoor items before typhoon strikes\n");
+            feedback.append("✓ Prepare emergency supplies (water, food, flashlight, radio, first aid)\n");
+            feedback.append("✓ Know your evacuation route and have a plan for where to go\n");
+            feedback.append("✓ Only evacuate when officially ordered or home becomes unsafe\n");
+            feedback.append("✓ Never travel during typhoon conditions unless evacuating\n");
+            feedback.append("✓ Stay away from windows and exterior walls during the storm\n");
+            feedback.append("✓ Move to an interior room on the lowest floor when winds peak\n");
+        } else {
+            feedback.append("✓ Practice DROP, COVER, and HOLD ON regularly\n");
+            feedback.append("✓ Secure heavy furniture to walls\n");
+            feedback.append("✓ Create and maintain an emergency supply kit\n");
+            feedback.append("✓ Identify safe spots in each room of your home\n");
+            feedback.append("✓ Know your evacuation routes and meeting points\n");
+            feedback.append("✓ Stay away from windows, glass, and heavy objects\n");
+            feedback.append("✓ Never use elevators during/after earthquakes\n");
+            feedback.append("✓ Move to open areas away from buildings after shaking\n");
+        }
 
         feedbackDescriptionTextView.setText(feedback.toString());
 
