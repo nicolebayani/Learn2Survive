@@ -425,6 +425,14 @@ public class ScenarioEngine {
             } else if ("typhoon_wait".equals(decision)) {
                 return 8; // Waiting without preparation
             }
+        } else if (scenario.getId().equals("flood_rising_decisions")) {
+            if ("flood_evacuate_immediately".equals(decision)) {
+                return 20; // Correct immediate action
+            } else if ("flood_gather_supplies".equals(decision)) {
+                return 5; // Delaying evacuation to gather supplies
+            } else if ("flood_wait_see".equals(decision)) {
+                return 0; // Extremely dangerous - waiting
+            }
         }
         return 0;
     }
@@ -512,6 +520,14 @@ public class ScenarioEngine {
             } else if ("typhoon_ignore_warnings".equals(decision)) {
                 return 0; // Extremely dangerous - ignoring warnings
             }
+        } else if (scenario.getId().equals("flood_rising_decisions")) {
+            if ("flood_main_road".equals(decision)) {
+                return 25; // Correct - use designated evacuation route
+            } else if ("flood_wooded_route".equals(decision)) {
+                return 10; // Poor - longer route with hidden hazards
+            } else if ("flood_shelter_home".equals(decision)) {
+                return 0; // Extremely dangerous - can be trapped in attic
+            }
         }
         return 0;
     }
@@ -531,6 +547,12 @@ public class ScenarioEngine {
                 return 25; // Correct - evacuate when ordered with roof damage
             } else if ("typhoon_shelter_in_place".equals(decision)) {
                 return 5; // Poor - sheltering with roof damage and evacuation order
+            }
+        } else if (scenario.getId().equals("flood_rising_decisions")) {
+            if ("flood_alternate_route".equals(decision)) {
+                return 25; // Correct - avoid electrical hazard safely
+            } else if ("flood_go_around_water".equals(decision)) {
+                return 0; // Extremely dangerous - entering floodwater
             }
         }
         return 0;

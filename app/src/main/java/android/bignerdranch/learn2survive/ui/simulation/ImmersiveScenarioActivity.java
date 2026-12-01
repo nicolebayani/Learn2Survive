@@ -520,8 +520,15 @@ public class ImmersiveScenarioActivity extends AppCompatActivity {
 
         String scenarioId = scenario.getId();
         boolean isTyphoon = "typhoon_safe_choice".equals(scenarioId);
+        boolean isFlood = "flood_rising_decisions".equals(scenarioId);
 
-        feedbackTitleTextView.setText(isTyphoon ? "TYPHOON PREPAREDNESS FEEDBACK" : "EARTHQUAKE PREPAREDNESS FEEDBACK");
+        if (isFlood) {
+            feedbackTitleTextView.setText("FLOOD PREPAREDNESS FEEDBACK");
+        } else if (isTyphoon) {
+            feedbackTitleTextView.setText("TYPHOON PREPAREDNESS FEEDBACK");
+        } else {
+            feedbackTitleTextView.setText("EARTHQUAKE PREPAREDNESS FEEDBACK");
+        }
 
         if (result.isSurvived()) {
             survivalStatusTextView.setText("✓ SURVIVED");
@@ -582,7 +589,16 @@ public class ImmersiveScenarioActivity extends AppCompatActivity {
         feedback.append("PRACTICAL PREPAREDNESS TIPS\n");
         feedback.append("═══════════════════════════════════\n\n");
 
-        if (isTyphoon) {
+        if (isFlood) {
+            feedback.append("✓ Monitor flood warnings and weather alerts\n");
+            feedback.append("✓ Have a grab-and-go emergency kit ready at all times\n");
+            feedback.append("✓ Know your evacuation routes to higher ground\n");
+            feedback.append("✓ Never walk or drive through floodwater - Turn Around Don't Drown\n");
+            feedback.append("✓ Stay away from downed power lines - at least 10 meters\n");
+            feedback.append("✓ Avoid entering flooded areas to retrieve belongings\n");
+            feedback.append("✓ Move to higher ground immediately when warned\n");
+            feedback.append("✓ Never shelter in attics or upper floors - go to roof if trapped\n");
+        } else if (isTyphoon) {
             feedback.append("✓ Monitor official weather broadcasts and evacuation orders\n");
             feedback.append("✓ Secure windows, doors, and outdoor items before typhoon strikes\n");
             feedback.append("✓ Prepare emergency supplies (water, food, flashlight, radio, first aid)\n");

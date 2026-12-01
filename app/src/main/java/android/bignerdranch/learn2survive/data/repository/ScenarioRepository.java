@@ -73,15 +73,15 @@ public class ScenarioRepository {
             throw new RuntimeException("Failed to create typhoon scenario: " + e.getMessage(), e);
         }
 
-        // Comment out other scenarios temporarily
-        /*
         try {
             ImmersiveScenario flood = createFloodScenario();
-            scenarioCache.put("flood_rescue", flood);
+            scenarioCache.put("flood_rising_decisions", flood);
         } catch (Exception e) {
-            System.err.println("Failed to create flood scenario: " + e.getMessage());
+            throw new RuntimeException("Failed to create flood scenario: " + e.getMessage(), e);
         }
 
+        // Comment out fire scenario temporarily
+        /*
         try {
             ImmersiveScenario fire = createFireScenario();
             scenarioCache.put("fire_escape", fire);
@@ -515,6 +515,192 @@ public class ScenarioRepository {
         scenario.addStep(feedbackStep);
     }
 
+    private void createFloodSteps(ImmersiveScenario scenario) {
+        // Step 1: DISASTER WARNING
+        ScenarioStep warningStep = new ScenarioStep();
+        warningStep.setId("step_flood_warning");
+        warningStep.setPhase(ScenarioPhase.WARNING);
+        warningStep.setTitle("⚠️ FLASH FLOOD WARNING");
+        warningStep.setDescription("LOCATION: You are at home in a one-story house near a small river.\n\nSITUATION: Heavy rainfall has been falling for 6 hours. Local authorities have issued a flash flood warning for your area. Water levels are rising rapidly and conditions are expected to worsen quickly.\n\nSAFETY NOTE: Flash floods can happen with little warning. Water levels can rise by several feet in minutes. Your immediate decisions are critical for survival.");
+        warningStep.setAnimationUrl("flood_warning.json");
+        warningStep.setSoundUrl("flood_alert.mp3");
+        warningStep.setTimeLimitSeconds(10);
+
+        ScenarioStepChoice startChoice = new ScenarioStepChoice();
+        startChoice.setId("choice_start_flood");
+        startChoice.setText("I'm ready to start");
+        startChoice.setCorrect(true);
+        startChoice.setNextStepId("step_flood_situation");
+        warningStep.addChoice(startChoice);
+
+        scenario.addStep(warningStep);
+        scenario.setFirstStepId("step_flood_warning");
+
+        // Step 2: EVALUATE THE SURROUNDINGS
+        ScenarioStep situationStep = new ScenarioStep();
+        situationStep.setId("step_flood_situation");
+        situationStep.setPhase(ScenarioPhase.SITUATION_EVALUATION);
+        situationStep.setTitle("What should you do NOW?");
+        situationStep.setDescription("CURRENT CONDITIONS:\n• Rainfall: Extremely heavy, no sign of stopping\n• River level: Rising rapidly, approaching warning level\n• Your home: One-story house, 50 meters from river\n• Evacuation route: Main road to high ground (2km away)\n• Ground floor: Currently dry but water visible in yard\n\nADDITIONAL INFO:\n• Emergency broadcast advising immediate evacuation\n• Some neighbors have already left\n• Water beginning to cover your driveway\n\nTIME: You have approximately 15 minutes before your home becomes unsafe.\n\nQUESTION: What is your immediate action?");
+
+        ScenarioStepChoice floodChoice1 = new ScenarioStepChoice();
+        floodChoice1.setId("flood_evacuate_immediately");
+        floodChoice1.setText("Evacuate immediately to higher ground");
+        floodChoice1.setDescription("Leave now via main road to high ground");
+        floodChoice1.setCorrect(true);
+        floodChoice1.setExplanation("✓ CORRECT! Immediate evacuation during a flash flood warning is critical. Moving to higher ground before roads become flooded is the safest action. Taking essential supplies and following the evacuation route gives you the best chance of safety.");
+        floodChoice1.setHealthImpact(0);
+        floodChoice1.setNextStepId("step_flood_supplies");
+
+        ScenarioStepChoice floodChoice2 = new ScenarioStepChoice();
+        floodChoice2.setId("flood_gather_supplies");
+        floodChoice2.setText("Gather supplies before evacuating");
+        floodChoice2.setDescription("Collect items first, then leave");
+        floodChoice2.setCorrect(false);
+        floodChoice2.setExplanation("✗ INCORRECT! During a flash flood, water can rise extremely fast. Taking time to gather supplies instead of evacuating immediately is dangerous. You should have a grab-and-go emergency kit ready. Prioritize getting to safety over collecting items.");
+        floodChoice2.setHealthImpact(-20);
+        floodChoice2.setNextStepId("step_flood_supplies");
+
+        ScenarioStepChoice floodChoice3 = new ScenarioStepChoice();
+        floodChoice3.setId("flood_wait_see");
+        floodChoice3.setText("Wait and see if water gets worse");
+        floodChoice3.setDescription("Monitor the situation before acting");
+        floodChoice3.setCorrect(false);
+        floodChoice3.setExplanation("✗ INCORRECT! Waiting during a flash flood is life-threatening. Water levels can rise by several feet in minutes, trapping you. When a flash flood warning is issued, you must move to higher ground immediately. Do not wait to see if conditions worsen.");
+        floodChoice3.setHealthImpact(-35);
+        floodChoice3.setNextStepId("step_flood_supplies");
+
+        situationStep.addChoice(floodChoice1);
+        situationStep.addChoice(floodChoice2);
+        situationStep.addChoice(floodChoice3);
+
+        scenario.addStep(situationStep);
+
+        // Step 3: SELECT EMERGENCY SUPPLIES
+        ScenarioStep suppliesStep = new ScenarioStep();
+        suppliesStep.setId("step_flood_supplies");
+        suppliesStep.setPhase(ScenarioPhase.SUPPLIES_SELECTION);
+        suppliesStep.setTitle("Select Emergency Supplies");
+        suppliesStep.setDescription("You need to grab essential supplies quickly before evacuating. Every second counts as water is rising.\n\nINSTRUCTIONS: Select up to 8 items from the available supplies. Focus on lightweight, essential items that will help you survive and signal for help.\n\nHINT: Essential items include lighting, medical supplies, water, signaling devices, and important documents. Avoid heavy non-essential items that will slow you down in rising water.");
+        suppliesStep.setRequiresSupplies(true);
+        suppliesStep.setMaxSuppliesAllowed(8);
+        suppliesStep.setTimeLimitSeconds(45);
+        suppliesStep.setTerminal(false);
+
+        scenario.addStep(suppliesStep);
+
+        // Step 4: CHOOSE EVACUATION ACTIONS
+        ScenarioStep evacuationStep = new ScenarioStep();
+        evacuationStep.setId("step_flood_evacuation");
+        evacuationStep.setPhase(ScenarioPhase.EVACUATION_ACTIONS);
+        evacuationStep.setTitle("Evacuation Decision");
+        evacuationStep.setDescription("CONDITION UPDATE: 10 minutes later.\n\nNEW SITUATION:\n• Water level: Flooded your yard, approaching front door\n• Main road: Partially flooded but still passable\n• Alternative route: Through wooded area to high ground (longer)\n• Emergency broadcast: Evacuation route still open, use caution\n• Visible hazards: Downed power lines in distance, swift water on road\n\nYOUR SUPPLIES: You have your selected items ready.\n\nQUESTION: Which evacuation route do you take?");
+
+        ScenarioStepChoice evacChoice1 = new ScenarioStepChoice();
+        evacChoice1.setId("flood_main_road");
+        evacChoice1.setText("Take main road cautiously to high ground");
+        evacChoice1.setDescription("Use main evacuation route, avoid deep water");
+        evacChoice1.setCorrect(true);
+        evacChoice1.setExplanation("✓ CORRECT! The main road is the designated evacuation route and is still passable. Move cautiously, avoid the deepest water, and stay away from downed power lines. This is the fastest and safest route to high ground when properly executed.");
+        evacChoice1.setHealthImpact(0);
+        evacChoice1.setNextStepId("step_flood_conditions");
+
+        ScenarioStepChoice evacChoice2 = new ScenarioStepChoice();
+        evacChoice2.setId("flood_wooded_route");
+        evacChoice2.setText("Take wooded alternative route");
+        evacChoice2.setDescription("Use longer route through woods to avoid water");
+        evacChoice2.setCorrect(false);
+        evacChoice2.setExplanation("✗ INCORRECT! The wooded route is longer and may have hidden hazards like fallen trees, mud, or uneven ground. During a flash flood, speed to high ground is critical. Take the designated evacuation route while it's still passable.");
+        evacChoice2.setHealthImpact(-15);
+        evacChoice2.setNextStepId("step_flood_conditions");
+
+        ScenarioStepChoice evacChoice3 = new ScenarioStepChoice();
+        evacChoice3.setId("flood_shelter_home");
+        evacChoice3.setText("Shelter in the attic instead of evacuating");
+        evacChoice3.setDescription("Go upstairs to attic for safety");
+        evacChoice3.setCorrect(false);
+        evacChoice3.setExplanation("✗ INCORRECT! Sheltering in an attic during a flood is extremely dangerous. If water continues to rise, you can become trapped with no escape route. Also, attics can be difficult for rescuers to reach. Evacuate to high ground while you still can.");
+        evacChoice3.setHealthImpact(-40);
+        evacChoice3.setNextStepId("step_flood_conditions");
+
+        evacuationStep.addChoice(evacChoice1);
+        evacuationStep.addChoice(evacChoice2);
+        evacuationStep.addChoice(evacChoice3);
+
+        scenario.addStep(evacuationStep);
+
+        // Step 5: FLOOD CONDITIONS CHANGE
+        ScenarioStep conditionsStep = new ScenarioStep();
+        conditionsStep.setId("step_flood_conditions");
+        conditionsStep.setPhase(ScenarioPhase.CHANGING_CONDITIONS);
+        conditionsStep.setTitle("⚠️ HAZARD UPDATE!");
+        conditionsStep.setDescription("CONDITION UPDATE: 5 minutes into evacuation.\n\nNEW HAZARDS:\n• Water level: Main road now has deeper sections, some vehicles stuck\n• Electrical hazard: Downed power line across your path\n• Swift water: Water moving faster, dangerous if swept away\n• Visibility: Heavy rain reducing visibility\n• Escape options: The main road ahead is now blocked by a downed power line\n\nCRITICAL DECISION: You must choose how to proceed safely without touching floodwater or electrical hazards.");
+        conditionsStep.setAnimationUrl("flood_conditions.json");
+        conditionsStep.setSoundUrl("flood_conditions_sound.mp3");
+
+        DisasterCondition electricalCondition = new DisasterCondition();
+        electricalCondition.setId("downed_power_line");
+        electricalCondition.setDescription("Downed power line blocking evacuation route");
+        electricalCondition.setSeverity("CRITICAL");
+        electricalCondition.setTimeToImpact(0);
+        electricalCondition.setEffectOnPlayer("Cannot use main road, risk of electrocution");
+        electricalCondition.setRecommendedAction("Find alternate route to high ground, stay at least 10 meters from power line");
+        electricalCondition.setLifeThreatening(true);
+        conditionsStep.addCondition(electricalCondition);
+
+        ScenarioStepChoice conditionChoice1 = new ScenarioStepChoice();
+        conditionChoice1.setId("flood_alternate_route");
+        conditionChoice1.setText("Take alternate route around power line");
+        conditionChoice1.setDescription("Find safe path to avoid electrical hazard");
+        conditionChoice1.setCorrect(true);
+        conditionChoice1.setExplanation("✓ CORRECT! The downed power line is a critical electrical hazard. Finding an alternate route to avoid it is essential. Never attempt to cross or go near downed power lines. Stay at least 10 meters away and find a safe path to high ground.");
+        conditionChoice1.setHealthImpact(-5);
+        conditionChoice1.setNextStepId("step_flood_consequences");
+
+        ScenarioStepChoice conditionChoice2 = new ScenarioStepChoice();
+        conditionChoice2.setId("flood_go_around_water");
+        conditionChoice2.setText("Go around through shallow water");
+        conditionChoice2.setDescription("Cross water to bypass the power line");
+        conditionChoice2.setCorrect(false);
+        conditionChoice2.setExplanation("✗ INCORRECT! Entering floodwater is extremely dangerous. Water can be deeper or faster than it appears, and may contain hidden hazards like debris, holes, or electrical currents. Never walk or drive through floodwater, even if it looks shallow.");
+        conditionChoice2.setHealthImpact(-35);
+        conditionChoice2.setNextStepId("step_flood_consequences");
+
+        conditionsStep.addChoice(conditionChoice1);
+        conditionsStep.addChoice(conditionChoice2);
+
+        scenario.addStep(conditionsStep);
+
+        // Step 6: EXPERIENCE CONSEQUENCES
+        ScenarioStep consequencesStep = new ScenarioStep();
+        consequencesStep.setId("step_flood_consequences");
+        consequencesStep.setPhase(ScenarioPhase.CONSEQUENCES);
+        consequencesStep.setTitle("Consequences");
+        consequencesStep.setDescription("You have reached high ground at the designated safe area. Emergency responders are present and are assisting evacuees.\n\nYour decisions throughout the scenario have determined your safety and ability to reach higher ground successfully.\n\nThe final results will show how well you handled each critical decision point during the flood.");
+        consequencesStep.setAnimationUrl("high_ground_safe.json");
+
+        ScenarioStepChoice consequenceChoice = new ScenarioStepChoice();
+        consequenceChoice.setId("flood_consequence_view_feedback");
+        consequenceChoice.setText("View my detailed performance");
+        consequenceChoice.setDescription("See complete analysis and scoring");
+        consequenceChoice.setCorrect(true);
+        consequenceChoice.setNextStepId("step_flood_feedback");
+
+        consequencesStep.addChoice(consequenceChoice);
+
+        scenario.addStep(consequencesStep);
+
+        // Step 7: RECEIVE PREPAREDNESS FEEDBACK
+        ScenarioStep feedbackStep = new ScenarioStep();
+        feedbackStep.setId("step_flood_feedback");
+        feedbackStep.setPhase(ScenarioPhase.FEEDBACK);
+        feedbackStep.setTitle("Flood Preparedness Feedback");
+        feedbackStep.setDescription("Your complete performance analysis will show what you did well, what could be improved, and practical tips for flood preparedness.");
+        feedbackStep.setTerminal(true);
+
+        scenario.addStep(feedbackStep);
+    }
+
     // Basic scenarios for other disaster types (can be expanded in future phases)
     private ImmersiveScenario createTyphoonScenario() {
         ImmersiveScenario scenario = new ImmersiveScenario();
@@ -543,27 +729,26 @@ public class ScenarioRepository {
 
     private ImmersiveScenario createFloodScenario() {
         ImmersiveScenario scenario = new ImmersiveScenario();
-        scenario.setId("flood_rescue");
+        scenario.setId("flood_rising_decisions");
         scenario.setType(DisasterSimulationType.FLOOD);
-        scenario.setTitle("Flood Rescue");
-        scenario.setDescription("Navigate rising floodwaters to safety.");
-        scenario.setWarningMessage("Flash flood warning in your area. Move to higher ground immediately.");
+        scenario.setTitle("FLOOD: RISING DECISIONS");
+        scenario.setDescription("Receive a flood warning during heavy rainfall. Assess your surroundings, prepare essential supplies if safe, and choose appropriate evacuation or sheltering actions based on the situation.");
+        scenario.setWarningMessage("⚠️ FLASH FLOOD WARNING: Heavy rainfall has caused rapid water level rise in your area. Move to higher ground immediately and avoid all floodwaters.");
         scenario.setWarningAnimationUrl("flood_warning.json");
         scenario.setWarningSoundUrl("flood_alert.mp3");
+        scenario.setImageUrl("https://example.com/flood_scene.jpg");
         scenario.setMaxSuppliesAllowed(8);
         scenario.setTotalTimeLimitSeconds(300);
-        scenario.setXpReward(120);
-        scenario.setCoinReward(60);
+        scenario.setXpReward(110);
+        scenario.setCoinReward(55);
         scenario.setDifficulty(2);
         scenario.setUnlocked(true);
-        scenario.setAvailableSupplies(createFloodSupplies());
-        
-        ScenarioStep warningStep = new ScenarioStep("step_flood_warning", ScenarioPhase.WARNING,
-                "FLOOD WARNING", "Water levels rising rapidly. Move to higher ground.");
-        warningStep.setTerminal(true);
-        scenario.addStep(warningStep);
-        scenario.setFirstStepId("step_flood_warning");
-        
+
+        List<EmergencySupply> supplies = createFloodSupplies();
+        scenario.setAvailableSupplies(supplies);
+
+        createFloodSteps(scenario);
+
         return scenario;
     }
 
@@ -616,11 +801,20 @@ public class ScenarioRepository {
 
     private List<EmergencySupply> createFloodSupplies() {
         List<EmergencySupply> supplies = new ArrayList<>();
-        supplies.add(new EmergencySupply("1", "Life Jacket", "Essential for water safety", "", 1, 10, true, "Safety"));
-        supplies.add(new EmergencySupply("2", "First Aid Kit", "Critical for injuries", "", 2, 10, true, "Medical"));
-        supplies.add(new EmergencySupply("3", "Water Bottle", "Clean drinking water", "", 1, 9, true, "Food & Water"));
-        supplies.add(new EmergencySupply("4", "Waterproof Bag", "Keep items dry", "", 1, 8, true, "Storage"));
-        supplies.add(new EmergencySupply("5", "Whistle", "Signal for rescue", "", 0, 7, true, "Signaling"));
+
+        supplies.add(new EmergencySupply("1", "Flashlight", "Essential in dark conditions", "", 1, 10, true, "Lighting"));
+        supplies.add(new EmergencySupply("2", "First Aid Kit", "Critical for injuries from debris", "", 2, 10, true, "Medical"));
+        supplies.add(new EmergencySupply("3", "Water Bottle", "Clean drinking water supply", "", 1, 9, true, "Food & Water"));
+        supplies.add(new EmergencySupply("4", "Waterproof Bag", "Keep documents and electronics dry", "", 0, 9, true, "Storage"));
+        supplies.add(new EmergencySupply("5", "Whistle", "Signal for help if trapped", "", 0, 8, true, "Signaling"));
+        supplies.add(new EmergencySupply("6", "Important Documents", "ID, insurance, medical info (waterproof)", "", 0, 8, true, "Documents"));
+        supplies.add(new EmergencySupply("7", "Cell Phone", "Emergency communication", "", 1, 7, true, "Communication"));
+        supplies.add(new EmergencySupply("8", "Emergency Blanket", "Stay warm if wet", "", 1, 7, true, "Shelter"));
+        supplies.add(new EmergencySupply("9", "Heavy Toolbox", "Not essential - too heavy", "", 8, -4, false, "Tools"));
+        supplies.add(new EmergencySupply("10", "Television", "Not essential - heavy and useless", "", 10, -5, false, "Electronics"));
+        supplies.add(new EmergencySupply("11", "Gaming Console", "Completely unnecessary", "", 5, -3, false, "Electronics"));
+        supplies.add(new EmergencySupply("12", "Laptop", "Not essential - heavy and valuable", "", 4, -4, false, "Electronics"));
+
         return supplies;
     }
 
