@@ -521,8 +521,11 @@ public class ImmersiveScenarioActivity extends AppCompatActivity {
         String scenarioId = scenario.getId();
         boolean isTyphoon = "typhoon_safe_choice".equals(scenarioId);
         boolean isFlood = "flood_rising_decisions".equals(scenarioId);
+        boolean isFire = "fire_safe_way".equals(scenarioId);
 
-        if (isFlood) {
+        if (isFire) {
+            feedbackTitleTextView.setText("FIRE PREPAREDNESS FEEDBACK");
+        } else if (isFlood) {
             feedbackTitleTextView.setText("FLOOD PREPAREDNESS FEEDBACK");
         } else if (isTyphoon) {
             feedbackTitleTextView.setText("TYPHOON PREPAREDNESS FEEDBACK");
@@ -589,7 +592,16 @@ public class ImmersiveScenarioActivity extends AppCompatActivity {
         feedback.append("PRACTICAL PREPAREDNESS TIPS\n");
         feedback.append("═══════════════════════════════════\n\n");
 
-        if (isFlood) {
+        if (isFire) {
+            feedback.append("✓ Know multiple escape routes from your building\n");
+            feedback.append("✓ Never use elevators during a fire - always use stairs\n");
+            feedback.append("✓ Evacuate immediately - don't gather belongings\n");
+            feedback.append("✓ Stay low to avoid smoke inhalation\n");
+            feedback.append("✓ Check doors for heat before opening\n");
+            feedback.append("✓ Never re-enter a burning building\n");
+            feedback.append("✓ Have a designated meeting place outside\n");
+            feedback.append("✓ Practice fire drills regularly\n");
+        } else if (isFlood) {
             feedback.append("✓ Monitor flood warnings and weather alerts\n");
             feedback.append("✓ Have a grab-and-go emergency kit ready at all times\n");
             feedback.append("✓ Know your evacuation routes to higher ground\n");

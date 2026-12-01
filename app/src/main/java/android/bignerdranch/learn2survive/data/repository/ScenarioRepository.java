@@ -80,15 +80,12 @@ public class ScenarioRepository {
             throw new RuntimeException("Failed to create flood scenario: " + e.getMessage(), e);
         }
 
-        // Comment out fire scenario temporarily
-        /*
         try {
             ImmersiveScenario fire = createFireScenario();
-            scenarioCache.put("fire_escape", fire);
+            scenarioCache.put("fire_safe_way", fire);
         } catch (Exception e) {
-            System.err.println("Failed to create fire scenario: " + e.getMessage());
+            throw new RuntimeException("Failed to create fire scenario: " + e.getMessage(), e);
         }
-        */
     }
 
     private ImmersiveScenario createEarthquakeScenario() {
@@ -701,6 +698,192 @@ public class ScenarioRepository {
         scenario.addStep(feedbackStep);
     }
 
+    private void createFireSteps(ImmersiveScenario scenario) {
+        // Step 1: FIRE WARNING
+        ScenarioStep warningStep = new ScenarioStep();
+        warningStep.setId("step_fire_warning");
+        warningStep.setPhase(ScenarioPhase.WARNING);
+        warningStep.setTitle("⚠️ FIRE ALARM");
+        warningStep.setDescription("LOCATION: You are on the 3rd floor of a 5-story office building.\n\nSITUATION: The fire alarm has activated. You can smell smoke and see it rising from the vents. An announcement urges everyone to evacuate immediately using the stairs.\n\nSAFETY NOTE: Every second counts in a fire. Smoke rises faster than fire and can fill a room in minutes. Your immediate decisions are critical for survival.");
+        warningStep.setAnimationUrl("fire_warning.json");
+        warningStep.setSoundUrl("fire_alert.mp3");
+        warningStep.setTimeLimitSeconds(8);
+
+        ScenarioStepChoice startChoice = new ScenarioStepChoice();
+        startChoice.setId("choice_start_fire");
+        startChoice.setText("I'm ready to start");
+        startChoice.setCorrect(true);
+        startChoice.setNextStepId("step_fire_situation");
+        warningStep.addChoice(startChoice);
+
+        scenario.addStep(warningStep);
+        scenario.setFirstStepId("step_fire_warning");
+
+        // Step 2: EVALUATE THE ENVIRONMENT
+        ScenarioStep situationStep = new ScenarioStep();
+        situationStep.setId("step_fire_situation");
+        situationStep.setPhase(ScenarioPhase.SITUATION_EVALUATION);
+        situationStep.setTitle("What should you do NOW?");
+        situationStep.setDescription("CURRENT CONDITIONS:\n• Smoke: Visible and rising from vents, light haze in hallway\n• Fire location: Unknown, but somewhere on lower floors\n• Your location: 3rd floor office\n• Exits: Stairwell to your left, elevator to your right\n• Visibility: Still clear but deteriorating\n\nADDITIONAL INFO:\n• Emergency announcement: Use stairs only, do not use elevators\n• Coworkers: Some are evacuating, others are gathering belongings\n• Time: You have approximately 2 minutes before smoke becomes heavy\n\nQUESTION: What is your immediate action?");
+
+        ScenarioStepChoice fireChoice1 = new ScenarioStepChoice();
+        fireChoice1.setId("fire_evacuate_stairs");
+        fireChoice1.setText("Evacuate immediately using stairs");
+        fireChoice1.setDescription("Leave now via stairwell, don't delay");
+        fireChoice1.setCorrect(true);
+        fireChoice1.setExplanation("✓ CORRECT! Immediate evacuation using stairs is the correct action. Elevators can fail during fires and become death traps. Smoke rises, so moving down quickly is essential. Every second of delay increases danger from smoke inhalation.");
+        fireChoice1.setHealthImpact(0);
+        fireChoice1.setNextStepId("step_fire_supplies");
+
+        ScenarioStepChoice fireChoice2 = new ScenarioStepChoice();
+        fireChoice2.setId("fire_use_elevator");
+        fireChoice2.setText("Use elevator to exit quickly");
+        fireChoice2.setDescription("Take elevator for faster evacuation");
+        fireChoice2.setCorrect(false);
+        fireChoice2.setExplanation("✗ INCORRECT! Never use elevators during a fire. Elevators can stop working due to power failure, become smoke-filled chambers, or open onto burning floors. They are death traps in fires. Always use stairs for evacuation.");
+        fireChoice2.setHealthImpact(-50);
+        fireChoice2.setNextStepId("step_fire_supplies");
+
+        ScenarioStepChoice fireChoice3 = new ScenarioStepChoice();
+        fireChoice3.setId("fire_gather_items");
+        fireChoice3.setText("Gather belongings before evacuating");
+        fireChoice3.setDescription("Collect laptop, documents, then leave");
+        fireChoice3.setCorrect(false);
+        fireChoice3.setExplanation("✗ INCORRECT! Gathering belongings during a fire is life-threatening. Smoke can fill a room in minutes, and every second of delay increases risk. Your life is more valuable than any possession. Evacuate immediately.");
+        fireChoice3.setHealthImpact(-25);
+        fireChoice3.setNextStepId("step_fire_supplies");
+
+        situationStep.addChoice(fireChoice1);
+        situationStep.addChoice(fireChoice2);
+        situationStep.addChoice(fireChoice3);
+
+        scenario.addStep(situationStep);
+
+        // Step 3: SELECT EMERGENCY SUPPLIES
+        ScenarioStep suppliesStep = new ScenarioStep();
+        suppliesStep.setId("step_fire_supplies");
+        suppliesStep.setPhase(ScenarioPhase.SUPPLIES_SELECTION);
+        suppliesStep.setTitle("Select Emergency Supplies");
+        suppliesStep.setDescription("You reach the stairwell but notice a small shelf with emergency items nearby. You only have seconds before smoke becomes heavy.\n\nINSTRUCTIONS: Select up to 6 items from the available supplies. Only grab items that are immediately accessible and will help you survive or signal for help.\n\nHINT: Essential items include protection from smoke, lighting, communication, and first aid. Avoid heavy items or non-essentials that will slow you down.");
+        suppliesStep.setRequiresSupplies(true);
+        suppliesStep.setMaxSuppliesAllowed(6);
+        suppliesStep.setTimeLimitSeconds(30);
+        suppliesStep.setTerminal(false);
+
+        scenario.addStep(suppliesStep);
+
+        // Step 4: CHOOSE EVACUATION ACTION
+        ScenarioStep evacuationStep = new ScenarioStep();
+        evacuationStep.setId("step_fire_evacuation");
+        evacuationStep.setPhase(ScenarioPhase.EVACUATION_ACTIONS);
+        evacuationStep.setTitle("Evacuation Decision");
+        evacuationStep.setDescription("CONDITION UPDATE: You are in the stairwell, descending from 3rd floor.\n\nNEW SITUATION:\n• Smoke: Visible in stairwell, light but getting heavier\n• Fire location: Sounds of fire from 2nd floor\n• Routes: Continue down stairs, or go up to roof\n• Roof access: Possible through roof hatch on 5th floor\n• Door to 2nd floor: Smoke billowing from underneath\n\nADDITIONAL INFO:\n• Emergency broadcast: Fire on 2nd floor, continue descending\n• Some people above you are going to roof\n• Stairwell is getting smoky but still passable\n\nQUESTION: Which evacuation route do you take?");
+
+        ScenarioStepChoice evacChoice1 = new ScenarioStepChoice();
+        evacChoice1.setId("fire_continue_down");
+        evacChoice1.setText("Continue down stairs to exit");
+        evacChoice1.setDescription("Keep descending through smoke to ground floor");
+        evacChoice1.setCorrect(true);
+        evacChoice1.setExplanation("✓ CORRECT! Continuing down to the ground floor is the safest route. Despite the smoke, the stairwell is still passable and leads directly outside. Going to the roof can be dangerous if fire spreads upward and roof access may be blocked.");
+        evacChoice1.setHealthImpact(-5);
+        evacChoice1.setNextStepId("step_fire_conditions");
+
+        ScenarioStepChoice evacChoice2 = new ScenarioStepChoice();
+        evacChoice2.setId("fire_go_to_roof");
+        evacChoice2.setText("Go up to roof for rescue");
+        evacChoice2.setDescription("Ascend to roof for helicopter rescue");
+        evacChoice2.setCorrect(false);
+        evacChoice2.setExplanation("✗ INCORRECT! Going to the roof during a fire is extremely dangerous. Fire spreads upward, so you may be moving toward the fire. Roof access may be blocked or locked. Helicopter rescue is not guaranteed. Continue descending to the ground floor exit.");
+        evacChoice2.setHealthImpact(-30);
+        evacChoice2.setNextStepId("step_fire_conditions");
+
+        ScenarioStepChoice evacChoice3 = new ScenarioStepChoice();
+        evacChoice3.setId("fire_wait_clear");
+        evacChoice3.setText("Wait for smoke to clear before moving");
+        evacChoice3.setDescription("Stop in stairwell until conditions improve");
+        evacChoice3.setCorrect(false);
+        evacChoice3.setExplanation("✗ INCORRECT! Waiting for smoke to clear is dangerous. Smoke will only get heavier, not clearer. Fire spreads quickly, and you may become trapped. Keep moving down the stairs while you still can. Every second of waiting increases risk.");
+        evacChoice3.setHealthImpact(-35);
+        evacChoice3.setNextStepId("step_fire_conditions");
+
+        evacuationStep.addChoice(evacChoice1);
+        evacuationStep.addChoice(evacChoice2);
+        evacuationStep.addChoice(evacChoice3);
+
+        scenario.addStep(evacuationStep);
+
+        // Step 5: CONDITIONS CHANGE
+        ScenarioStep conditionsStep = new ScenarioStep();
+        conditionsStep.setId("step_fire_conditions");
+        conditionsStep.setPhase(ScenarioPhase.CHANGING_CONDITIONS);
+        conditionsStep.setTitle("⚠️ HAZARD UPDATE!");
+        conditionsStep.setDescription("CONDITION UPDATE: You reach the 2nd floor landing.\n\nNEW HAZARDS:\n• Fire: Visible flames and heavy smoke from 2nd floor corridor\n• Heat: Intense heat radiating from corridor\n• Smoke: Very heavy, visibility severely reduced\n• Route blocked: Fire blocking your path down the stairs\n• Alternate options: Exit through 2nd floor window or go back up\n\nCRITICAL DECISION: The stairwell is blocked by fire. You must choose a safe alternate route to escape.");
+        conditionsStep.setAnimationUrl("fire_conditions.json");
+        conditionsStep.setSoundUrl("fire_conditions_sound.mp3");
+
+        DisasterCondition fireCondition = new DisasterCondition();
+        fireCondition.setId("stairwell_blocked");
+        fireCondition.setDescription("Fire blocking stairwell descent route");
+        fireCondition.setSeverity("CRITICAL");
+        fireCondition.setTimeToImpact(0);
+        fireCondition.setEffectOnPlayer("Cannot continue down stairs, must find alternate exit");
+        fireCondition.setRecommendedAction("Use window escape or find alternate stairwell if available");
+        fireCondition.setLifeThreatening(true);
+        conditionsStep.addCondition(fireCondition);
+
+        ScenarioStepChoice conditionChoice1 = new ScenarioStepChoice();
+        conditionChoice1.setId("fire_window_escape");
+        conditionChoice1.setText("Escape through nearby window");
+        conditionChoice1.setDescription("Use window to exit to safety");
+        conditionChoice1.setCorrect(true);
+        conditionChoice1.setExplanation("✓ CORRECT! When the stairwell is blocked by fire, using a window escape is the appropriate action. Check if you can safely reach the ground or an adjacent balcony. If you must jump, try to minimize height. This is safer than going back up toward the fire.");
+        conditionChoice1.setHealthImpact(-10);
+        conditionChoice1.setNextStepId("step_fire_consequences");
+
+        ScenarioStepChoice conditionChoice2 = new ScenarioStepChoice();
+        conditionChoice2.setId("fire_go_back_up");
+        conditionChoice2.setText("Go back up to find another route");
+        conditionChoice2.setDescription("Return upward to find alternate exit");
+        conditionChoice2.setCorrect(false);
+        conditionChoice2.setExplanation("✗ INCORRECT! Going back up moves you toward the fire and the smoke source. Fire spreads upward, so upper floors are more dangerous. This also wastes precious time. Find a way out on your current floor or use the window escape option.");
+        conditionChoice2.setHealthImpact(-40);
+        conditionChoice2.setNextStepId("step_fire_consequences");
+
+        conditionsStep.addChoice(conditionChoice1);
+        conditionsStep.addChoice(conditionChoice2);
+
+        scenario.addStep(conditionsStep);
+
+        // Step 6: EXPERIENCE CONSEQUENCES
+        ScenarioStep consequencesStep = new ScenarioStep();
+        consequencesStep.setId("step_fire_consequences");
+        consequencesStep.setPhase(ScenarioPhase.CONSEQUENCES);
+        consequencesStep.setTitle("Consequences");
+        consequencesStep.setDescription("You have successfully exited the building and reached the designated assembly area. Emergency responders are present and are managing the fire.\n\nYour decisions throughout the scenario have determined your safety and ability to escape successfully.\n\nThe final results will show how well you handled each critical decision point during the fire.");
+        consequencesStep.setAnimationUrl("outside_safe.json");
+
+        ScenarioStepChoice consequenceChoice = new ScenarioStepChoice();
+        consequenceChoice.setId("fire_consequence_view_feedback");
+        consequenceChoice.setText("View my detailed performance");
+        consequenceChoice.setDescription("See complete analysis and scoring");
+        consequenceChoice.setCorrect(true);
+        consequenceChoice.setNextStepId("step_fire_feedback");
+
+        consequencesStep.addChoice(consequenceChoice);
+
+        scenario.addStep(consequencesStep);
+
+        // Step 7: RECEIVE PREPAREDNESS FEEDBACK
+        ScenarioStep feedbackStep = new ScenarioStep();
+        feedbackStep.setId("step_fire_feedback");
+        feedbackStep.setPhase(ScenarioPhase.FEEDBACK);
+        feedbackStep.setTitle("Fire Preparedness Feedback");
+        feedbackStep.setDescription("Your complete performance analysis will show what you did well, what could be improved, and practical tips for fire preparedness.");
+        feedbackStep.setTerminal(true);
+
+        scenario.addStep(feedbackStep);
+    }
+
     // Basic scenarios for other disaster types (can be expanded in future phases)
     private ImmersiveScenario createTyphoonScenario() {
         ImmersiveScenario scenario = new ImmersiveScenario();
@@ -754,27 +937,26 @@ public class ScenarioRepository {
 
     private ImmersiveScenario createFireScenario() {
         ImmersiveScenario scenario = new ImmersiveScenario();
-        scenario.setId("fire_escape");
+        scenario.setId("fire_safe_way");
         scenario.setType(DisasterSimulationType.FIRE);
-        scenario.setTitle("Fire Escape");
-        scenario.setDescription("Escape a building fire safely.");
-        scenario.setWarningMessage("Fire alarm activated. Evacuate immediately.");
+        scenario.setTitle("FIRE: FIND THE SAFE WAY");
+        scenario.setDescription("A fire alarm activates inside a building. Assess your location, avoid smoke, choose an appropriate escape route, and respond when one route becomes blocked.");
+        scenario.setWarningMessage("⚠️ FIRE ALARM: Emergency alarm activated. Smoke detected in the building. Evacuate immediately using stairs. Do not use elevators.");
         scenario.setWarningAnimationUrl("fire_warning.json");
         scenario.setWarningSoundUrl("fire_alert.mp3");
+        scenario.setImageUrl("https://example.com/fire_scene.jpg");
         scenario.setMaxSuppliesAllowed(6);
         scenario.setTotalTimeLimitSeconds(180);
         scenario.setXpReward(100);
         scenario.setCoinReward(50);
         scenario.setDifficulty(2);
         scenario.setUnlocked(true);
-        scenario.setAvailableSupplies(createFireSupplies());
-        
-        ScenarioStep warningStep = new ScenarioStep("step_fire_warning", ScenarioPhase.WARNING,
-                "FIRE WARNING", "Fire detected. Evacuate using stairs, not elevators.");
-        warningStep.setTerminal(true);
-        scenario.addStep(warningStep);
-        scenario.setFirstStepId("step_fire_warning");
-        
+
+        List<EmergencySupply> supplies = createFireSupplies();
+        scenario.setAvailableSupplies(supplies);
+
+        createFireSteps(scenario);
+
         return scenario;
     }
 
@@ -820,11 +1002,18 @@ public class ScenarioRepository {
 
     private List<EmergencySupply> createFireSupplies() {
         List<EmergencySupply> supplies = new ArrayList<>();
+
         supplies.add(new EmergencySupply("1", "Flashlight", "Navigate through smoke", "", 1, 10, true, "Lighting"));
-        supplies.add(new EmergencySupply("2", "Wet Cloth", "Cover mouth for smoke", "", 0, 10, true, "Protection"));
-        supplies.add(new EmergencySupply("3", "First Aid Kit", "Treat burns", "", 2, 9, true, "Medical"));
-        supplies.add(new EmergencySupply("4", "Phone", "Call emergency services", "", 1, 9, true, "Communication"));
-        supplies.add(new EmergencySupply("5", "Whistle", "Signal for help", "", 0, 8, true, "Signaling"));
+        supplies.add(new EmergencySupply("2", "Wet Cloth", "Cover mouth for smoke filtration", "", 0, 10, true, "Protection"));
+        supplies.add(new EmergencySupply("3", "First Aid Kit", "Treat burns and injuries", "", 2, 9, true, "Medical"));
+        supplies.add(new EmergencySupply("4", "Cell Phone", "Call emergency services once safe", "", 1, 9, true, "Communication"));
+        supplies.add(new EmergencySupply("5", "Whistle", "Signal for help if trapped", "", 0, 8, true, "Signaling"));
+        supplies.add(new EmergencySupply("6", "Important Documents", "ID and medical info (if nearby)", "", 0, 7, true, "Documents"));
+        supplies.add(new EmergencySupply("7", "Laptop", "Not essential - heavy and not worth risk", "", 4, -5, false, "Electronics"));
+        supplies.add(new EmergencySupply("8", "Electronics", "TV, gaming systems - not essential", "", 8, -4, false, "Electronics"));
+        supplies.add(new EmergencySupply("9", "Jewelry", "Valuable but not worth risk", "", 1, -3, false, "Personal"));
+        supplies.add(new EmergencySupply("10", "Large Bag", "Will slow you down", "", 3, -4, false, "Storage"));
+
         return supplies;
     }
 }

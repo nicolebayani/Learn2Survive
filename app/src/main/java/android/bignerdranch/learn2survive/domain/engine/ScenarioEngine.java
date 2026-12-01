@@ -433,6 +433,14 @@ public class ScenarioEngine {
             } else if ("flood_wait_see".equals(decision)) {
                 return 0; // Extremely dangerous - waiting
             }
+        } else if (scenario.getId().equals("fire_safe_way")) {
+            if ("fire_evacuate_stairs".equals(decision)) {
+                return 20; // Correct immediate action
+            } else if ("fire_use_elevator".equals(decision)) {
+                return 0; // Extremely dangerous - elevator
+            } else if ("fire_gather_items".equals(decision)) {
+                return 5; // Poor - gathering belongings
+            }
         }
         return 0;
     }
@@ -528,6 +536,14 @@ public class ScenarioEngine {
             } else if ("flood_shelter_home".equals(decision)) {
                 return 0; // Extremely dangerous - can be trapped in attic
             }
+        } else if (scenario.getId().equals("fire_safe_way")) {
+            if ("fire_continue_down".equals(decision)) {
+                return 25; // Correct - continue descending to exit
+            } else if ("fire_go_to_roof".equals(decision)) {
+                return 5; // Poor - roof can be dangerous
+            } else if ("fire_wait_clear".equals(decision)) {
+                return 0; // Extremely dangerous - waiting in smoke
+            }
         }
         return 0;
     }
@@ -553,6 +569,12 @@ public class ScenarioEngine {
                 return 25; // Correct - avoid electrical hazard safely
             } else if ("flood_go_around_water".equals(decision)) {
                 return 0; // Extremely dangerous - entering floodwater
+            }
+        } else if (scenario.getId().equals("fire_safe_way")) {
+            if ("fire_window_escape".equals(decision)) {
+                return 25; // Correct - use window when stairs blocked
+            } else if ("fire_go_back_up".equals(decision)) {
+                return 0; // Extremely dangerous - moving toward fire
             }
         }
         return 0;
