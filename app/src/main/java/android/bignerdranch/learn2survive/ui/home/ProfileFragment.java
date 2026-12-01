@@ -25,8 +25,11 @@ import java.util.List;
 
 import android.bignerdranch.learn2survive.R;
 import android.bignerdranch.learn2survive.data.repository.UserRepositoryImpl;
+import android.bignerdranch.learn2survive.data.repository.ScenarioAttemptRepositoryImpl;
 import android.bignerdranch.learn2survive.domain.model.User;
+import android.bignerdranch.learn2survive.domain.model.ScenarioAttempt;
 import android.bignerdranch.learn2survive.domain.repository.UserRepository;
+import android.bignerdranch.learn2survive.domain.repository.ScenarioAttemptRepository;
 import android.bignerdranch.learn2survive.ui.custom.AchievementCard;
 import android.bignerdranch.learn2survive.ui.custom.XPProgressBar;
 
@@ -46,7 +49,15 @@ public class ProfileFragment extends Fragment {
     private Button editProfileButton;
     
     private UserRepository userRepository;
+    private ScenarioAttemptRepository scenarioAttemptRepository;
     private String currentUserId;
+
+    private static final String[] SCENARIO_IDS = {
+            "earthquake_first_60_seconds",
+            "typhoon_safe_choice",
+            "flood_rising_decisions",
+            "fire_safe_way"
+    };
 
     @Nullable
     @Override
@@ -58,8 +69,9 @@ public class ProfileFragment extends Fragment {
 
     private void setupViews(View view) {
         userRepository = new UserRepositoryImpl();
-        currentUserId = FirebaseAuth.getInstance().getCurrentUser() != null 
-                ? FirebaseAuth.getInstance().getCurrentUser().getUid() 
+        scenarioAttemptRepository = new ScenarioAttemptRepositoryImpl();
+        currentUserId = FirebaseAuth.getInstance().getCurrentUser() != null
+                ? FirebaseAuth.getInstance().getCurrentUser().getUid()
                 : null;
         
         // Initialize views
@@ -134,17 +146,16 @@ public class ProfileFragment extends Fragment {
         profileCoins.setText(String.valueOf(user.getCoins()));
         profileStreak.setText(String.valueOf(user.getDailyStreak()));
         
-        // Update statistics
-        profileCompletedLessons.setText(String.valueOf(user.getCompletedLessons()));
-        profileCompletedQuizzes.setText(String.valueOf(user.getCompletedQuizzes()));
-        
+        // Update statistics - now scenario-based
+        profileCompletedLessons.setText(String.valueOf(user.getCompletedScenarios()));
+        profileCompletedQuizzes.setText(String.valueOf(user.getCompletedScenarios()));
+
         // Calculate total XP (current level XP + accumulated XP from previous levels)
         int totalXP = calculateTotalXP(user.getLevel(), user.getCurrentXP());
         profileTotalXP.setText(String.valueOf(totalXP));
-        
-        // Calculate accuracy (mock calculation - should be based on actual quiz data)
-        int accuracy = calculateAccuracy(user);
-        profileAccuracy.setText(accuracy + "%");
+
+        // Calculate decision-making score from scenario attempts
+        loadScenarioMetrics();
         
         // Update avatar
         if (user.getProfileImageUrl() != null && !user.getProfileImageUrl().isEmpty()) {
@@ -164,16 +175,54 @@ public class ProfileFragment extends Fragment {
         return (level - 1) * 100 + currentXP;
     }
     
-    private int calculateAccuracy(User user) {
-        // Mock calculation - should be based on actual quiz performance data
-        // For now, return a reasonable default
-        if (user.getCompletedQuizzes() == 0) {
-            return 0;
+    private void loadScenarioMetrics() {
+        if (currentUserId == null) return;
+
+        final int[] totalScore = {0};
+        final int[] completedScenarios = {0};
+        final int[] totalAttempts = {0};
+        final int[] loadedCount = {0};
+
+        for (String scenarioId : SCENARIO_IDS) {
+            scenarioAttemptRepository.getLatestAttempt(currentUserId, scenarioId,
+                    new ScenarioAttemptRepository.LoadSingleCallback() {
+                        @Override
+                        public void onSuccess(ScenarioAttempt attempt) {
+                            if (attempt != null && attempt.isSurvived()) {
+                                totalScore[0] += attempt.getTotalScore();
+                                completedScenarios[0]++;
+                            }
+                            totalAttempts[0]++;
+                            loadedCount[0]++;
+                            if (loadedCount[0] == SCENARIO_IDS.length) {
+                                updateDecisionScore(totalScore[0], totalAttempts[0]);
+                            }
+                        }
+
+                        @Override
+                        public void onFailure(Exception e) {
+                            totalAttempts[0]++;
+                            loadedCount[0]++;
+                            if (loadedCount[0] == SCENARIO_IDS.length) {
+                                updateDecisionScore(totalScore[0], totalAttempts[0]);
+                            }
+                        }
+                    });
         }
-        
-        // This would normally be calculated from stored quiz statistics
-        // For now, return a placeholder value
-        return 75; // Placeholder accuracy percentage
+    }
+
+    private void updateDecisionScore(int totalScore, int totalAttempts) {
+        if (totalAttempts == 0) {
+            profileAccuracy.setText("0%");
+            return;
+        }
+        int avgScore = totalScore / totalAttempts;
+        profileAccuracy.setText(avgScore + "%");
+    }
+
+    private int calculateAccuracy(User user) {
+        // Replaced by loadScenarioMetrics for decision-making score
+        return 0;
     }
     
     private void animateStatistics(User user) {

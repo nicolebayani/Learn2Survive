@@ -53,18 +53,24 @@
             android:theme="@style/Theme.Learn2Survive"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- Home Activity -->
+        <activity
+            android:name=".ui.home.HomeActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Leaderboard Activity -->
+        <activity
+            android:name=".ui.leaderboard.LeaderboardActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- Forgot Password Activity -->
         <activity
             android:name=".ui.auth.ForgotPasswordActivity"
             android:exported="false"
             android:theme="@style/Theme.Learn2Survive"
             android:windowSoftInputMode="adjustResize" />
-
-        <!-- Home Activity -->
-        <activity
-            android:name=".ui.home.HomeActivity"
-            android:exported="false"
-            android:theme="@style/Theme.Learn2Survive" />
 
         <!-- Profile Activity -->
         <activity

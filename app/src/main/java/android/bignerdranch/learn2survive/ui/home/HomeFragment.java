@@ -23,8 +23,11 @@ import com.google.firebase.auth.FirebaseAuth;
 
 import android.bignerdranch.learn2survive.R;
 import android.bignerdranch.learn2survive.data.repository.UserRepositoryImpl;
+import android.bignerdranch.learn2survive.data.repository.ScenarioAttemptRepositoryImpl;
 import android.bignerdranch.learn2survive.domain.model.User;
+import android.bignerdranch.learn2survive.domain.model.ScenarioAttempt;
 import android.bignerdranch.learn2survive.domain.repository.UserRepository;
+import android.bignerdranch.learn2survive.domain.repository.ScenarioAttemptRepository;
 import android.bignerdranch.learn2survive.ui.custom.StatCard;
 import android.bignerdranch.learn2survive.ui.simulation.ImmersiveScenarioActivity;
 
@@ -65,7 +68,16 @@ public class HomeFragment extends Fragment {
     private androidx.cardview.widget.CardView gamesCard;
     
     private UserRepository userRepository;
+    private ScenarioAttemptRepository scenarioAttemptRepository;
     private String currentUserId;
+
+    // Scenario IDs
+    private static final String[] SCENARIO_IDS = {
+            "earthquake_first_60_seconds",
+            "typhoon_safe_choice",
+            "flood_rising_decisions",
+            "fire_safe_way"
+    };
 
     @Nullable
     @Override
@@ -77,6 +89,7 @@ public class HomeFragment extends Fragment {
 
     private void setupViews(View view) {
         userRepository = new UserRepositoryImpl();
+        scenarioAttemptRepository = new ScenarioAttemptRepositoryImpl();
         currentUserId = FirebaseAuth.getInstance().getCurrentUser() != null
                 ? FirebaseAuth.getInstance().getCurrentUser().getUid()
                 : null;
@@ -151,15 +164,15 @@ public class HomeFragment extends Fragment {
         });
 
         typhoonCard.setOnClickListener(v -> {
-            launchScenario("typhoon_house_defender");
+            launchScenario("typhoon_safe_choice");
         });
 
         floodCard.setOnClickListener(v -> {
-            launchScenario("flood_rescue");
+            launchScenario("flood_rising_decisions");
         });
 
         fireCard.setOnClickListener(v -> {
-            launchScenario("fire_escape");
+            launchScenario("fire_safe_way");
         });
     }
 
@@ -184,21 +197,106 @@ public class HomeFragment extends Fragment {
     }
 
     private void updateScenarioProgress() {
-        // For now, set initial progress to 0
-        // This will be updated based on actual user progress from Firestore
+        if (currentUserId == null) {
+            setDefaultProgress();
+            return;
+        }
+
+        final int[] completedCount = {0};
+        final int[] loadedCount = {0};
+
+        for (String scenarioId : SCENARIO_IDS) {
+            scenarioAttemptRepository.getLatestAttempt(currentUserId, scenarioId,
+                    new ScenarioAttemptRepository.LoadSingleCallback() {
+                        @Override
+                        public void onSuccess(ScenarioAttempt attempt) {
+                            updateDisasterProgress(scenarioId, attempt);
+                            if (attempt != null && attempt.isSurvived()) {
+                                completedCount[0]++;
+                            }
+                            loadedCount[0]++;
+                            if (loadedCount[0] == SCENARIO_IDS.length) {
+                                updateOverallProgress(completedCount[0]);
+                            }
+                        }
+
+                        @Override
+                        public void onFailure(Exception e) {
+                            updateDisasterProgress(scenarioId, null);
+                            loadedCount[0]++;
+                            if (loadedCount[0] == SCENARIO_IDS.length) {
+                                updateOverallProgress(completedCount[0]);
+                            }
+                        }
+                    });
+        }
+    }
+
+    private void updateOverallProgress(int completedCount) {
+        scenarioProgressText.setText(completedCount + "/4");
+        scenarioProgressBar.setMax(100);
+        scenarioProgressBar.setProgress((completedCount * 100) / 4);
+    }
+
+    private void setDefaultProgress() {
         scenarioProgressText.setText("0/4");
+        scenarioProgressBar.setMax(100);
         scenarioProgressBar.setProgress(0);
-
-        // Update individual disaster progress
+        earthquakeProgressBar.setMax(100);
         earthquakeProgressBar.setProgress(0);
+        typhoonProgressBar.setMax(100);
         typhoonProgressBar.setProgress(0);
+        floodProgressBar.setMax(100);
         floodProgressBar.setProgress(0);
+        fireProgressBar.setMax(100);
         fireProgressBar.setProgress(0);
-
         earthquakeProgressText.setText("Not Started");
         typhoonProgressText.setText("Not Started");
         floodProgressText.setText("Not Started");
         fireProgressText.setText("Not Started");
+    }
+
+    private void updateDisasterProgress(String scenarioId, ScenarioAttempt attempt) {
+        int progress = 0;
+        String status = "Not Started";
+
+        if (attempt != null && attempt.isSurvived()) {
+            progress = 100;
+            status = "Completed";
+        } else if (attempt != null) {
+            progress = 50;
+            status = "Attempted";
+        }
+
+        ProgressBar progressBar = null;
+        TextView progressText = null;
+
+        switch (scenarioId) {
+            case "earthquake_first_60_seconds":
+                progressBar = earthquakeProgressBar;
+                progressText = earthquakeProgressText;
+                break;
+            case "typhoon_safe_choice":
+                progressBar = typhoonProgressBar;
+                progressText = typhoonProgressText;
+                break;
+            case "flood_rising_decisions":
+                progressBar = floodProgressBar;
+                progressText = floodProgressText;
+                break;
+            case "fire_safe_way":
+                progressBar = fireProgressBar;
+                progressText = fireProgressText;
+                break;
+        }
+
+        if (progressBar != null) {
+            progressBar.setMax(100);
+            progressBar.setProgress(progress);
+        }
+        if (progressText != null) {
+            progressText.setText(status);
+        }
     }
     
     private void loadUserData() {
@@ -237,8 +335,8 @@ public class HomeFragment extends Fragment {
         }
 
         // Update stat cards with animation
-        lessonsCompletedCard.animateValue(0, user.getCompletedLessons());
-        quizzesCompletedCard.animateValue(0, user.getCompletedQuizzes());
+        lessonsCompletedCard.animateValue(0, user.getCompletedScenarios());
+        quizzesCompletedCard.animateValue(0, user.getCompletedScenarios());
         achievementsCard.animateValue(0, user.getAchievements() != null ? user.getAchievements().size() : 0);
     }
     
