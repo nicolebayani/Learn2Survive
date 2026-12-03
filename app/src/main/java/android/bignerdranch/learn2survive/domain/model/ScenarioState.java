@@ -95,7 +95,7 @@ public class ScenarioState {
     }
 
     public void decreaseHealth(int amount) {
-        this.healthStatus = Math.max(0, this.healthStatus - amount);
+        this.healthStatus = Math.max(0, Math.min(100, this.healthStatus - amount));
     }
 
     public int getTimeRemaining() {

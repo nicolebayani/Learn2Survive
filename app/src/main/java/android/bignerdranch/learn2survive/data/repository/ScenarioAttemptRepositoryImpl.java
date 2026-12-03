@@ -7,7 +7,6 @@ import android.bignerdranch.learn2survive.Learn2SurviveApplication;
 import com.google.firebase.firestore.CollectionReference;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.QuerySnapshot;
 
 import java.util.ArrayList;
@@ -74,10 +73,10 @@ public class ScenarioAttemptRepositoryImpl implements ScenarioAttemptRepository 
             return;
         }
 
+        // No orderBy: sorting client-side avoids requiring a composite index
         firestore.collection(SCENARIO_ATTEMPTS_COLLECTION)
                 .whereEqualTo("userId", userId)
                 .whereEqualTo("scenarioId", scenarioId)
-                .orderBy("completedAt", Query.Direction.DESCENDING)
                 .get()
                 .addOnSuccessListener(querySnapshot -> {
                     List<ScenarioAttempt> attempts = new ArrayList<>();
@@ -88,6 +87,11 @@ public class ScenarioAttemptRepositoryImpl implements ScenarioAttemptRepository 
                             attempts.add(attempt);
                         }
                     }
+                    attempts.sort((a, b) -> {
+                        Date dateA = a.getCompletedAt() != null ? a.getCompletedAt() : new Date(0);
+                        Date dateB = b.getCompletedAt() != null ? b.getCompletedAt() : new Date(0);
+                        return dateB.compareTo(dateA);
+                    });
                     callback.onSuccess(attempts);
                 })
                 .addOnFailureListener(callback::onFailure);
@@ -110,21 +114,29 @@ public class ScenarioAttemptRepositoryImpl implements ScenarioAttemptRepository 
             return;
         }
 
+        // No orderBy/limit: pick the latest client-side to avoid a composite index
         firestore.collection(SCENARIO_ATTEMPTS_COLLECTION)
                 .whereEqualTo("userId", userId)
                 .whereEqualTo("scenarioId", scenarioId)
-                .orderBy("completedAt", Query.Direction.DESCENDING)
-                .limit(1)
                 .get()
                 .addOnSuccessListener(querySnapshot -> {
-                    if (!querySnapshot.isEmpty()) {
-                        ScenarioAttempt attempt = querySnapshot.getDocuments().get(0).toObject(ScenarioAttempt.class);
-                        if (attempt != null) {
-                            attempt.setId(querySnapshot.getDocuments().get(0).getId());
-                            callback.onSuccess(attempt);
-                        } else {
-                            callback.onFailure(new Exception("Failed to parse attempt data"));
+                    ScenarioAttempt latest = null;
+                    Date latestDate = null;
+                    for (com.google.firebase.firestore.DocumentSnapshot doc : querySnapshot.getDocuments()) {
+                        ScenarioAttempt attempt = doc.toObject(ScenarioAttempt.class);
+                        if (attempt == null) {
+                            continue;
                         }
+                        Date completedAt = attempt.getCompletedAt() != null
+                                ? attempt.getCompletedAt() : new Date(0);
+                        if (latest == null || completedAt.after(latestDate)) {
+                            attempt.setId(doc.getId());
+                            latest = attempt;
+                            latestDate = completedAt;
+                        }
+                    }
+                    if (latest != null) {
+                        callback.onSuccess(latest);
                     } else {
                         callback.onFailure(new Exception("No attempts found"));
                     }

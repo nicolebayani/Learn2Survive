@@ -146,9 +146,9 @@ public class ProfileFragment extends Fragment {
         profileCoins.setText(String.valueOf(user.getCoins()));
         profileStreak.setText(String.valueOf(user.getDailyStreak()));
         
-        // Update statistics - now scenario-based
-        profileCompletedLessons.setText(String.valueOf(user.getCompletedScenarios()));
-        profileCompletedQuizzes.setText(String.valueOf(user.getCompletedScenarios()));
+        // Update statistics
+        profileCompletedLessons.setText(String.valueOf(user.getCompletedLessons()));
+        profileCompletedQuizzes.setText(String.valueOf(user.getCompletedQuizzes()));
 
         // Calculate total XP (current level XP + accumulated XP from previous levels)
         int totalXP = calculateTotalXP(user.getLevel(), user.getCurrentXP());

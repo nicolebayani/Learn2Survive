@@ -1,12 +1,14 @@
 package android.bignerdranch.learn2survive.ui.home;
 
 import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.AccelerateDecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
@@ -16,6 +18,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.cardview.widget.CardView;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.bumptech.glide.Glide;
@@ -50,6 +53,12 @@ public class HomeFragment extends Fragment {
     private androidx.cardview.widget.CardView typhoonCard;
     private androidx.cardview.widget.CardView floodCard;
     private androidx.cardview.widget.CardView fireCard;
+
+    // Disaster icons
+    private ImageView earthquakeIcon;
+    private ImageView typhoonIcon;
+    private ImageView floodIcon;
+    private ImageView fireIcon;
 
     // Disaster progress bars
     private ProgressBar earthquakeProgressBar;
@@ -113,6 +122,12 @@ public class HomeFragment extends Fragment {
         floodCard = view.findViewById(R.id.floodCard);
         fireCard = view.findViewById(R.id.fireCard);
 
+        // Initialize disaster icons
+        earthquakeIcon = view.findViewById(R.id.earthquakeIcon);
+        typhoonIcon = view.findViewById(R.id.typhoonIcon);
+        floodIcon = view.findViewById(R.id.floodIcon);
+        fireIcon = view.findViewById(R.id.fireIcon);
+
         // Initialize disaster progress bars
         earthquakeProgressBar = view.findViewById(R.id.earthquakeProgressBar);
         typhoonProgressBar = view.findViewById(R.id.typhoonProgressBar);
@@ -130,6 +145,10 @@ public class HomeFragment extends Fragment {
         quizzesCompletedCard = view.findViewById(R.id.quizzesCompletedCard);
         achievementsCard = view.findViewById(R.id.achievementsCard);
 
+        // Enable game mode for badges card with animations
+        achievementsCard.enableGameMode(true);
+        achievementsCard.playEntranceAnimation();
+
         // Initialize quick access cards
         learningCard = view.findViewById(R.id.learningCard);
         gamesCard = view.findViewById(R.id.gamesCard);
@@ -138,6 +157,7 @@ public class HomeFragment extends Fragment {
         setupScenarioNavigation();
         setupDisasterCategoryNavigation();
         setupQuickAccessNavigation();
+        setupInteractiveAnimations();
 
         // Load user data
         if (currentUserId != null) {
@@ -190,6 +210,77 @@ public class HomeFragment extends Fragment {
         });
     }
 
+    private void setupInteractiveAnimations() {
+        addPressAnimation(startScenarioButton);
+        addPressAnimation(learningCard);
+        addPressAnimation(gamesCard);
+        addDisasterCardAnimation(earthquakeCard, earthquakeIcon);
+        addDisasterCardAnimation(typhoonCard, typhoonIcon);
+        addDisasterCardAnimation(floodCard, floodIcon);
+        addDisasterCardAnimation(fireCard, fireIcon);
+    }
+
+    private void addDisasterCardAnimation(CardView card, ImageView icon) {
+        card.setOnTouchListener((v, event) -> {
+            switch (event.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    card.animate()
+                            .scaleX(0.95f)
+                            .scaleY(0.95f)
+                            .setDuration(100)
+                            .start();
+                    icon.animate()
+                            .scaleX(1.2f)
+                            .scaleY(1.2f)
+                            .rotation(10f)
+                            .setDuration(150)
+                            .start();
+                    break;
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    card.animate()
+                            .scaleX(1f)
+                            .scaleY(1f)
+                            .setDuration(200)
+                            .setInterpolator(new OvershootInterpolator(1.5f))
+                            .start();
+                    icon.animate()
+                            .scaleX(1f)
+                            .scaleY(1f)
+                            .rotation(0f)
+                            .setDuration(250)
+                            .setInterpolator(new OvershootInterpolator(1.5f))
+                            .start();
+                    break;
+            }
+            return false;
+        });
+    }
+
+    private void addPressAnimation(View view) {
+        view.setOnTouchListener((v, event) -> {
+            switch (event.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    v.animate()
+                            .scaleX(0.97f)
+                            .scaleY(0.97f)
+                            .setDuration(120)
+                            .start();
+                    break;
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    v.animate()
+                            .scaleX(1f)
+                            .scaleY(1f)
+                            .setDuration(180)
+                            .setInterpolator(new OvershootInterpolator(2f))
+                            .start();
+                    break;
+            }
+            return false;
+        });
+    }
+
     private void launchScenario(String scenarioId) {
         Intent intent = new Intent(getContext(), android.bignerdranch.learn2survive.ui.simulation.ImmersiveScenarioActivity.class);
         intent.putExtra(ImmersiveScenarioActivity.EXTRA_SCENARIO_ID, scenarioId);
@@ -233,9 +324,9 @@ public class HomeFragment extends Fragment {
     }
 
     private void updateOverallProgress(int completedCount) {
-        scenarioProgressText.setText(completedCount + "/4");
+        animateTextValue(scenarioProgressText, completedCount + "/4");
         scenarioProgressBar.setMax(100);
-        scenarioProgressBar.setProgress((completedCount * 100) / 4);
+        animateProgress(scenarioProgressBar, (completedCount * 100) / 4);
     }
 
     private void setDefaultProgress() {
@@ -251,54 +342,93 @@ public class HomeFragment extends Fragment {
         fireProgressBar.setMax(100);
         fireProgressBar.setProgress(0);
         earthquakeProgressText.setText("Not Started");
+        earthquakeProgressText.setTextColor(ContextCompat.getColor(getContext(), R.color.text_secondary));
         typhoonProgressText.setText("Not Started");
+        typhoonProgressText.setTextColor(ContextCompat.getColor(getContext(), R.color.text_secondary));
         floodProgressText.setText("Not Started");
+        floodProgressText.setTextColor(ContextCompat.getColor(getContext(), R.color.text_secondary));
         fireProgressText.setText("Not Started");
+        fireProgressText.setTextColor(ContextCompat.getColor(getContext(), R.color.text_secondary));
     }
 
     private void updateDisasterProgress(String scenarioId, ScenarioAttempt attempt) {
         int progress = 0;
         String status = "Not Started";
+        int statusColor = R.color.text_secondary;
 
         if (attempt != null && attempt.isSurvived()) {
             progress = 100;
             status = "Completed";
+            statusColor = R.color.success;
         } else if (attempt != null) {
             progress = 50;
             status = "Attempted";
+            statusColor = R.color.warning;
         }
 
         ProgressBar progressBar = null;
         TextView progressText = null;
+        ImageView icon = null;
 
         switch (scenarioId) {
             case "earthquake_first_60_seconds":
                 progressBar = earthquakeProgressBar;
                 progressText = earthquakeProgressText;
+                icon = earthquakeIcon;
                 break;
             case "typhoon_safe_choice":
                 progressBar = typhoonProgressBar;
                 progressText = typhoonProgressText;
+                icon = typhoonIcon;
                 break;
             case "flood_rising_decisions":
                 progressBar = floodProgressBar;
                 progressText = floodProgressText;
+                icon = floodIcon;
                 break;
             case "fire_safe_way":
                 progressBar = fireProgressBar;
                 progressText = fireProgressText;
+                icon = fireIcon;
                 break;
         }
 
         if (progressBar != null) {
             progressBar.setMax(100);
-            progressBar.setProgress(progress);
+            animateProgress(progressBar, progress);
         }
         if (progressText != null) {
-            progressText.setText(status);
+            animateTextValue(progressText, status);
+            progressText.setTextColor(ContextCompat.getColor(getContext(), statusColor));
+        }
+        if (icon != null && progress > 0) {
+            animateIconBounce(icon);
         }
     }
-    
+
+    private void animateIconBounce(ImageView icon) {
+        android.view.animation.Animation bounceAnim =
+                android.view.animation.AnimationUtils.loadAnimation(
+                        getContext(),
+                        R.anim.disaster_icon_bounce);
+        icon.startAnimation(bounceAnim);
+    }
+
+    private void animateProgress(ProgressBar progressBar, int targetProgress) {
+        ObjectAnimator animator = ObjectAnimator.ofInt(progressBar, "progress", targetProgress);
+        animator.setDuration(650);
+        animator.setInterpolator(new AccelerateDecelerateInterpolator());
+        animator.start();
+    }
+
+    private void animateTextValue(TextView textView, String value) {
+        textView.animate().alpha(0f).setDuration(120).withEndAction(() -> {
+            textView.setText(value);
+            textView.setAlpha(0f);
+            textView.animate().alpha(1f).setDuration(220).start();
+        }).start();
+    }
+
     private void loadUserData() {
         userRepository.getUserData(currentUserId, new UserRepository.UserDataCallback() {
             @Override
@@ -316,12 +446,6 @@ public class HomeFragment extends Fragment {
     private void updateUIWithUserData(User user) {
         if (getContext() == null) return;
 
-        // Update username
-        usernameText.setText(user.getFullName() != null ? user.getFullName() : "Survivor");
-
-        // Update level badge
-        levelBadge.setText("Level " + user.getLevel());
-
         // Update coins and streak
         coinsText.setText(String.valueOf(user.getCoins()));
         streakText.setText(String.valueOf(user.getDailyStreak()));
@@ -335,8 +459,8 @@ public class HomeFragment extends Fragment {
         }
 
         // Update stat cards with animation
-        lessonsCompletedCard.animateValue(0, user.getCompletedScenarios());
-        quizzesCompletedCard.animateValue(0, user.getCompletedScenarios());
+        lessonsCompletedCard.animateValue(0, user.getCompletedLessons());
+        quizzesCompletedCard.animateValue(0, user.getCompletedQuizzes());
         achievementsCard.animateValue(0, user.getAchievements() != null ? user.getAchievements().size() : 0);
     }
     
@@ -344,7 +468,7 @@ public class HomeFragment extends Fragment {
         userRepository.updateStreak(currentUserId, new UserRepository.UserDataCallback() {
             @Override
             public void onSuccess(User user) {
-                streakText.setText(user.getDailyStreak() + " Day Streak");
+                animateTextValue(streakText, user.getDailyStreak() + " Day Streak");
             }
             
             @Override
@@ -372,18 +496,30 @@ public class HomeFragment extends Fragment {
                 cards[i].setTranslationY(50f);
 
                 final View card = cards[i];
+                final int index = i;
                 card.postDelayed(() -> {
-                    ObjectAnimator alphaAnimator = ObjectAnimator.ofFloat(card, "alpha", 0f, 1f);
-                    ObjectAnimator translationAnimator = ObjectAnimator.ofFloat(card, "translationY", 50f, 0f);
+                    // Use entrance animation for disaster cards
+                    if (index >= 2 && index <= 5) {
+                        card.setAlpha(1f);
+                        card.setTranslationY(0f);
+                        android.view.animation.Animation entranceAnim =
+                                android.view.animation.AnimationUtils.loadAnimation(
+                                        getContext(),
+                                        R.anim.disaster_card_entrance);
+                        card.startAnimation(entranceAnim);
+                    } else {
+                        ObjectAnimator alphaAnimator = ObjectAnimator.ofFloat(card, "alpha", 0f, 1f);
+                        ObjectAnimator translationAnimator = ObjectAnimator.ofFloat(card, "translationY", 50f, 0f);
 
-                    alphaAnimator.setDuration(500);
-                    translationAnimator.setDuration(500);
+                        alphaAnimator.setDuration(500);
+                        translationAnimator.setDuration(500);
 
-                    alphaAnimator.setInterpolator(new AccelerateDecelerateInterpolator());
-                    translationAnimator.setInterpolator(new AccelerateDecelerateInterpolator());
+                        alphaAnimator.setInterpolator(new AccelerateDecelerateInterpolator());
+                        translationAnimator.setInterpolator(new AccelerateDecelerateInterpolator());
 
-                    alphaAnimator.start();
-                    translationAnimator.start();
+                        alphaAnimator.start();
+                        translationAnimator.start();
+                    }
                 }, i * 100);
             }
         }
@@ -394,6 +530,7 @@ public class HomeFragment extends Fragment {
         super.onResume();
         if (currentUserId != null) {
             loadUserData();
+            updateScenarioProgress();
         }
     }
 }

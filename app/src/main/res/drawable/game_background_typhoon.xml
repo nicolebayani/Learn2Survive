@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Base gradient -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="90"
+                android:startColor="#FF004D40"
+                android:centerColor="#FF00695C"
+                android:endColor="#FF004D40"
+                android:type="linear" />
+        </shape>
+    </item>
+
+    <!-- Wind pattern overlay -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="45"
+                android:startColor="#2080CBC4"
+                android:centerColor="#0080CBC4"
+                android:endColor="#2080CBC4"
+                android:type="linear" />
+        </shape>
+    </item>
+
+    <!-- Rain effect -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="135"
+                android:startColor="#15B2EBF2"
+                android:centerColor="#00B2EBF2"
+                android:endColor="#15B2EBF2"
+                android:type="linear" />
+        </shape>
+    </item>
+</layer-list>

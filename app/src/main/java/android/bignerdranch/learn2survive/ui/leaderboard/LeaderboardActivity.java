@@ -10,7 +10,6 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.firestore.Query;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -51,28 +50,31 @@ public class LeaderboardActivity extends AppCompatActivity {
     }
 
     private void loadLeaderboardData() {
+        // No orderBy/limit: sorting client-side avoids requiring a composite index
         firestore.collection("users")
-                .orderBy("level", Query.Direction.DESCENDING)
-                .orderBy("currentXP", Query.Direction.DESCENDING)
-                .limit(50)
                 .get()
                 .addOnSuccessListener(queryDocumentSnapshots -> {
-                    leaderboardEntries.clear();
-                    int rank = 1;
+                    List<User> users = new ArrayList<>();
                     for (com.google.firebase.firestore.DocumentSnapshot document : queryDocumentSnapshots) {
                         User user = document.toObject(User.class);
                         if (user != null && user.getFullName() != null) {
-                            int rankingScore = calculateRankingScore(user);
-                            LeaderboardEntry entry = new LeaderboardEntry(
-                                    rank,
-                                    user.getFullName(),
-                                    user.getLevel(),
-                                    user.getCurrentXP(),
-                                    rankingScore
-                            );
-                            leaderboardEntries.add(entry);
-                            rank++;
+                            users.add(user);
                         }
+                    }
+                    users.sort((a, b) -> Integer.compare(
+                            calculateRankingScore(b), calculateRankingScore(a)));
+                    leaderboardEntries.clear();
+                    int rank = 1;
+                    int limit = Math.min(50, users.size());
+                    for (int i = 0; i < limit; i++) {
+                        User user = users.get(i);
+                        leaderboardEntries.add(new LeaderboardEntry(
+                                rank++,
+                                user.getFullName(),
+                                user.getLevel(),
+                                user.getCurrentXP(),
+                                calculateRankingScore(user)
+                        ));
                     }
                     leaderboardAdapter.notifyDataSetChanged();
                 })

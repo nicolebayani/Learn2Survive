@@ -138,7 +138,9 @@ public class SupplySelectionAdapter extends RecyclerView.Adapter<SupplySelection
                 } else {
                     selectedSupplies.remove(supply);
                 }
-                notifyDataSetChanged();
+                // Defer the refresh: calling notifyDataSetChanged while the
+                // RecyclerView is scrolling crashes with IllegalStateException.
+                itemView.post(() -> notifyDataSetChanged());
                 if (listener != null) {
                     listener.onSupplySelectionChanged();
                 }

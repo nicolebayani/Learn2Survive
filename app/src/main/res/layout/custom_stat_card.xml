@@ -1,38 +1,103 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/statContainer"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:padding="16dp">
+    android:layout_height="wrap_content">
 
-    <ImageView
-        android:id="@+id/statIcon"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:layout_gravity="center"
-        android:contentDescription="@null"
-        android:src="@android:drawable/ic_menu_info_details" />
-
-    <TextView
-        android:id="@+id/statTitle"
-        android:layout_width="wrap_content"
+    <!-- Main Content -->
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:layout_marginTop="8dp"
-        android:text="Title"
-        android:textColor="@color/text_secondary"
-        android:textSize="14sp" />
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="16dp">
 
-    <TextView
-        android:id="@+id/statValue"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:layout_marginTop="4dp"
-        android:text="0"
-        android:textColor="@color/text_primary"
-        android:textSize="24sp"
-        android:textStyle="bold" />
+        <!-- Icon Container with Glow -->
+        <FrameLayout
+            android:id="@+id/iconContainer"
+            android:layout_width="52dp"
+            android:layout_height="52dp">
 
-</LinearLayout>
+            <!-- Glow Effect Background -->
+            <View
+                android:id="@+id/glowEffect"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/badge_icon_background_glow"
+                android:visibility="gone" />
+
+            <!-- Icon Background -->
+            <FrameLayout
+                android:id="@+id/iconBackground"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="center"
+                android:background="@drawable/icon_circle_background">
+
+                <ImageView
+                    android:id="@+id/statIcon"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@null"
+                    android:src="@android:drawable/ic_menu_info_details"
+                    android:tint="@color/white" />
+            </FrameLayout>
+
+            <!-- Shine Effect Overlay -->
+            <View
+                android:id="@+id/shineEffect"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/badge_shine_effect"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <!-- Title -->
+        <TextView
+            android:id="@+id/statTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="Title"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.05" />
+
+        <!-- Value with Shadow -->
+        <TextView
+            android:id="@+id/statValue"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="0"
+            android:textColor="@color/text_primary"
+            android:textSize="28sp"
+            android:textStyle="bold"
+            android:shadowColor="#40000000"
+            android:shadowDx="0"
+            android:shadowDy="2"
+            android:shadowRadius="4" />
+    </LinearLayout>
+
+    <!-- Decorative Corner Accents -->
+    <View
+        android:id="@+id/topLeftAccent"
+        android:layout_width="8dp"
+        android:layout_height="8dp"
+        android:layout_margin="8dp"
+        android:background="@drawable/badge_star_icon"
+        android:alpha="0.3"
+        android:visibility="gone" />
+
+    <View
+        android:id="@+id/topRightAccent"
+        android:layout_width="8dp"
+        android:layout_height="8dp"
+        android:layout_gravity="end"
+        android:layout_margin="8dp"
+        android:background="@drawable/badge_star_icon"
+        android:alpha="0.3"
+        android:visibility="gone" />
+</FrameLayout>

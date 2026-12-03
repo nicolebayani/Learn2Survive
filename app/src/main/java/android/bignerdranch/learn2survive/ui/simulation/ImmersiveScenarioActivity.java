@@ -7,6 +7,7 @@ import android.os.CountDownTimer;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -226,36 +227,23 @@ public class ImmersiveScenarioActivity extends AppCompatActivity {
         progressBar.setVisibility(View.VISIBLE);
 
         try {
-            // Step 1: Load scenario from repository
-            Toast.makeText(this, "Loading scenario...", Toast.LENGTH_SHORT).show();
             scenario = scenarioRepository.getScenario(scenarioId);
-            
+
             if (scenario == null) {
                 Toast.makeText(this, "Scenario not found: " + scenarioId, Toast.LENGTH_SHORT).show();
                 progressBar.setVisibility(View.GONE);
                 finish();
                 return;
             }
-            
-            Toast.makeText(this, "Scenario loaded", Toast.LENGTH_SHORT).show();
 
-            // Step 2: Initialize the scenario engine
-            Toast.makeText(this, "Initializing engine...", Toast.LENGTH_SHORT).show();
             scenarioEngine = new ScenarioEngine(scenario);
-            Toast.makeText(this, "Engine initialized", Toast.LENGTH_SHORT).show();
-            
-            // Step 3: Set listener
             scenarioEngine.setListener(new ScenarioEngineListener());
-            
-            // Step 4: Set action bar title
+
             if (getSupportActionBar() != null) {
                 getSupportActionBar().setTitle(scenario.getTitle());
             }
-            
+
             progressBar.setVisibility(View.GONE);
-            
-            // Step 5: Show the first step
-            Toast.makeText(this, "Showing first step...", Toast.LENGTH_SHORT).show();
             showStep(scenarioEngine.getCurrentStep());
             
         } catch (Exception e) {
@@ -413,16 +401,59 @@ public class ImmersiveScenarioActivity extends AppCompatActivity {
         situationQuestionTextView.setText("What should you do?");
 
         // Load scenario image
-        if (scenario.getImageUrl() != null && !scenario.getImageUrl().isEmpty()) {
-            com.bumptech.glide.Glide.with(this)
-                    .load(scenario.getImageUrl())
-                    .into(situationImageView);
+        if (situationImageView != null) {
+            if (scenario.getImageUrl() != null && !scenario.getImageUrl().isEmpty()) {
+                situationImageView.setVisibility(View.VISIBLE);
+                com.bumptech.glide.Glide.with(this)
+                        .load(scenario.getImageUrl())
+                        .into(situationImageView);
+            } else {
+                situationImageView.setVisibility(View.GONE);
+            }
         }
 
         // Setup choices from step
         List<ScenarioStepChoice> choices = step.getChoices();
         if (choices != null && !choices.isEmpty()) {
             setupChoiceButtons(choices, situationChoice1Button, situationChoice2Button, situationChoice3Button);
+        }
+
+        // Add entrance animations
+        animateScreenEntrance();
+    }
+
+    private void animateScreenEntrance() {
+        // Animate title with fade in
+        android.view.animation.Animation fadeInUp = android.view.animation.AnimationUtils.loadAnimation(
+                this, R.anim.scenario_fade_in_up);
+        situationTitleTextView.startAnimation(fadeInUp);
+
+        // Animate description with delay
+        situationDescriptionTextView.postDelayed(() -> {
+            android.view.animation.Animation descAnim = android.view.animation.AnimationUtils.loadAnimation(
+                    this, R.anim.scenario_fade_in_up);
+            situationDescriptionTextView.startAnimation(descAnim);
+        }, 100);
+
+        // Animate question with delay
+        situationQuestionTextView.postDelayed(() -> {
+            android.view.animation.Animation questionAnim = android.view.animation.AnimationUtils.loadAnimation(
+                    this, R.anim.scenario_fade_in_up);
+            situationQuestionTextView.startAnimation(questionAnim);
+        }, 200);
+
+        // Animate buttons with staggered delay
+        Button[] buttons = {situationChoice1Button, situationChoice2Button, situationChoice3Button};
+        for (int i = 0; i < buttons.length; i++) {
+            final int index = i;
+            final Button button = buttons[i];
+            if (button.getVisibility() == View.VISIBLE) {
+                button.postDelayed(() -> {
+                    android.view.animation.Animation buttonAnim = android.view.animation.AnimationUtils.loadAnimation(
+                            this, R.anim.scenario_button_slide);
+                    button.startAnimation(buttonAnim);
+                }, 300 + (index * 100));
+            }
         }
     }
 
@@ -671,10 +702,12 @@ public class ImmersiveScenarioActivity extends AppCompatActivity {
                             rewards.append("Best Score: ").append(bestAttempt.getTotalScore()).append("/100\n");
                             rewards.append("Attempt #").append(bestAttempt.getAttemptNumber()).append("\n");
                         }
+                        rewardsTextView.setText(rewards.toString());
                     }
 
                     @Override
                     public void onFailure(Exception e) {
+                        rewardsTextView.setText(rewards.toString());
                     }
                 });
     }
@@ -704,15 +737,73 @@ public class ImmersiveScenarioActivity extends AppCompatActivity {
     private void showChoiceFeedback(ScenarioStepChoice choice) {
         boolean isCorrect = choice.isCorrect();
         String explanation = choice.getExplanation();
-        
+
+        // Create custom dialog
         android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this);
-        builder.setTitle(isCorrect ? "✓ Good Decision!" : "✗ Poor Decision");
-        builder.setMessage(explanation);
-        builder.setPositiveButton("Continue", (dialog, which) -> {
+        android.view.View dialogView = getLayoutInflater().inflate(R.layout.dialog_feedback, null);
+
+        // Find views
+        FrameLayout iconBackground = dialogView.findViewById(R.id.iconBackground);
+        View glowEffect = dialogView.findViewById(R.id.glowEffect);
+        ImageView dialogIcon = dialogView.findViewById(R.id.dialogIcon);
+        TextView dialogTitle = dialogView.findViewById(R.id.dialogTitle);
+        TextView dialogSubtitle = dialogView.findViewById(R.id.dialogSubtitle);
+        TextView dialogMessage = dialogView.findViewById(R.id.dialogMessage);
+        Button dialogContinueButton = dialogView.findViewById(R.id.dialogContinueButton);
+        View divider = dialogView.findViewById(R.id.dialogDivider);
+
+        // Set content based on correctness
+        if (isCorrect) {
+            dialogTitle.setText("✓ Good Decision!");
+            dialogTitle.setTextColor(getResources().getColor(R.color.success));
+            dialogSubtitle.setText("Great choice!");
+            iconBackground.setBackgroundResource(R.drawable.dialog_icon_bg_success);
+            glowEffect.setBackgroundResource(R.drawable.dialog_success_glow);
+            dialogIcon.setImageResource(R.drawable.ic_check_circle);
+            divider.setBackgroundResource(R.drawable.dialog_divider);
+            dialogContinueButton.setBackgroundResource(R.drawable.dialog_button_background);
+        } else {
+            dialogTitle.setText("✗ Poor Decision");
+            dialogTitle.setTextColor(getResources().getColor(R.color.error));
+            dialogSubtitle.setText("Let's learn from this");
+            iconBackground.setBackgroundResource(R.drawable.dialog_icon_bg_error);
+            glowEffect.setBackgroundResource(R.drawable.dialog_error_glow);
+            dialogIcon.setImageResource(R.drawable.ic_error_circle);
+            divider.setBackgroundResource(R.drawable.dialog_divider_error);
+            dialogContinueButton.setBackgroundResource(R.drawable.dialog_button_error);
+        }
+
+        dialogMessage.setText(explanation);
+
+        // Set button click listener
+        dialogContinueButton.setOnClickListener(v -> {
             scenarioEngine.selectChoice(choice.getId());
         });
+
+        builder.setView(dialogView);
         builder.setCancelable(false);
-        builder.show();
+
+        android.app.AlertDialog dialog = builder.create();
+        dialog.show();
+
+        // Add entrance animation for the whole dialog
+        android.view.animation.Animation scaleIn = android.view.animation.AnimationUtils.loadAnimation(
+                this, R.anim.dialog_entrance);
+        dialogView.startAnimation(scaleIn);
+
+        // Add icon entrance animation with delay
+        iconBackground.postDelayed(() -> {
+            android.view.animation.Animation iconAnim = android.view.animation.AnimationUtils.loadAnimation(
+                    this, R.anim.dialog_icon_entrance);
+            iconBackground.startAnimation(iconAnim);
+        }, 100);
+
+        // Add glow pulse animation
+        glowEffect.postDelayed(() -> {
+            android.view.animation.Animation glowAnim = android.view.animation.AnimationUtils.loadAnimation(
+                    this, R.anim.dialog_glow_pulse);
+            glowEffect.startAnimation(glowAnim);
+        }, 200);
     }
 
     private void updateConfirmButton() {
@@ -791,6 +882,13 @@ public class ImmersiveScenarioActivity extends AppCompatActivity {
             if (animationUrl.startsWith("http://") || animationUrl.startsWith("https://")) {
                 animationView.setAnimationFromUrl(animationUrl);
             } else {
+                // Lottie loads assets asynchronously and crashes the app on
+                // missing files, so verify the asset exists first.
+                try (java.io.InputStream ignored = getAssets().open(animationUrl)) {
+                    // asset exists
+                } catch (java.io.IOException e) {
+                    return;
+                }
                 animationView.setAnimation(animationUrl);
             }
             animationView.playAnimation();
@@ -850,16 +948,14 @@ public class ImmersiveScenarioActivity extends AppCompatActivity {
                                 result.getDecisions(),
                                 supplyIds,
                                 attemptNumber,
-                                result.isSurvived()
+                                false
                         );
 
                         scenarioAttemptRepository.saveScenarioAttempt(attempt,
                                 new ScenarioAttemptRepository.SaveCallback() {
                                     @Override
                                     public void onSuccess(String documentId) {
-                                        if (result.isSurvived()) {
-                                            updateRewards(result, documentId);
-                                        }
+                                        updateRewards(result, documentId);
                                     }
 
                                     @Override
@@ -905,8 +1001,7 @@ public class ImmersiveScenarioActivity extends AppCompatActivity {
             return;
         }
 
-        if (result.isSurvived()) {
-            userRepository.updateXP(currentUserId, result.getXpEarned(),
+        userRepository.updateXP(currentUserId, result.getXpEarned(),
                     new UserRepositoryImpl.UserDataCallback() {
                         @Override
                         public void onSuccess(android.bignerdranch.learn2survive.domain.model.User user) {
@@ -957,7 +1052,6 @@ public class ImmersiveScenarioActivity extends AppCompatActivity {
                                     Toast.LENGTH_SHORT).show();
                         }
                     });
-        }
     }
 
     private void checkAndAwardAchievements(ScenarioEngine.ScenarioResult result, android.bignerdranch.learn2survive.domain.model.User user) {

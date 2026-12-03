@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Base gradient -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="90"
+                android:startColor="#FF2D1810"
+                android:centerColor="#FF4E342E"
+                android:endColor="#FF3E2723"
+                android:type="linear" />
+        </shape>
+    </item>
+
+    <!-- Cracked earth pattern overlay -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="45"
+                android:startColor="#20FF5722"
+                android:centerColor="#00FF5722"
+                android:endColor="#20FF5722"
+                android:type="linear" />
+        </shape>
+    </item>
+
+    <!-- Dust particle effect -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="135"
+                android:startColor="#10FF9800"
+                android:centerColor="#00FF9800"
+                android:endColor="#10FF9800"
+                android:type="linear" />
+        </shape>
+    </item>
+</layer-list>

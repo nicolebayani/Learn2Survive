@@ -2,7 +2,7 @@
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/game_background">
+    android:background="@drawable/game_background_flood">
 
     <!-- Top Bar -->
     <LinearLayout
@@ -11,7 +11,7 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:padding="16dp"
-        android:background="@color/game_top_bar"
+        android:background="@drawable/game_top_bar_gradient"
         android:gravity="center_vertical">
 
         <!-- Timer -->
@@ -84,7 +84,7 @@
         android:layout_below="@id/topBar"
         android:orientation="horizontal"
         android:padding="12dp"
-        android:background="@color/game_stats_bar"
+        android:background="@drawable/game_stats_bar_gradient"
         android:gravity="center">
 
         <!-- Coins -->
@@ -169,7 +169,7 @@
         android:layout_below="@id/statsBar"
         android:progress="0"
         android:max="100"
-        android:progressTint="@color/progress_color" />
+        android:progressDrawable="@drawable/game_progress_bar" />
 
     <!-- Instruction -->
     <TextView
@@ -182,7 +182,7 @@
         android:textSize="16sp"
         android:textColor="@color/white"
         android:textAlignment="center"
-        android:background="@color/game_stats_bar" />
+        android:background="@drawable/game_stats_bar_gradient" />
 
     <!-- People Container -->
     <LinearLayout
@@ -218,7 +218,7 @@
         android:layout_alignParentBottom="true"
         android:orientation="vertical"
         android:padding="16dp"
-        android:background="@color/game_bottom_bar"
+        android:background="@drawable/game_bottom_bar_gradient"
         android:gravity="center">
 
         <ImageView

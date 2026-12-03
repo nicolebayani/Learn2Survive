@@ -56,6 +56,11 @@ public class ScenarioEngine {
     }
 
     private void initializeScenario() {
+        // Reset progress so retries of a cached scenario start fresh
+        if (scenario.getCompletedSteps() != null) {
+            scenario.getCompletedSteps().clear();
+        }
+
         // Start at the first step
         String firstStepId = scenario.getFirstStepId();
         currentStep = scenario.getStep(firstStepId);
@@ -249,15 +254,22 @@ public class ScenarioEngine {
             }
         }
 
+        // Terminal steps (e.g. feedback) have no choices, so reaching them
+        // means the scenario is finished and results should be produced.
+        if (nextStep.isTerminal()) {
+            completeScenario();
+            return;
+        }
+
         if (listener != null) {
             listener.onStepChanged(nextStep);
         }
     }
 
     private void applyChoiceEffects(ScenarioStepChoice choice) {
-        // Apply health impact
+        // Apply health impact (negative impact = health loss)
         if (choice.getHealthImpact() != 0) {
-            state.decreaseHealth(choice.getHealthImpact());
+            state.decreaseHealth(-choice.getHealthImpact());
             if (listener != null) {
                 listener.onHealthChanged(state.getHealthStatus());
             }
@@ -286,7 +298,7 @@ public class ScenarioEngine {
             switch (key) {
                 case "health":
                     if (value instanceof Integer) {
-                        state.decreaseHealth((Integer) value);
+                        state.decreaseHealth(-(Integer) value);
                         if (listener != null) {
                             listener.onHealthChanged(state.getHealthStatus());
                         }
@@ -294,7 +306,7 @@ public class ScenarioEngine {
                     break;
                 case "time":
                     if (value instanceof Integer) {
-                        state.decreaseTime((Integer) value);
+                        state.decreaseTime(-(Integer) value);
                         if (listener != null) {
                             listener.onTimeChanged(state.getTimeRemaining());
                         }

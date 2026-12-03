@@ -14,7 +14,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import java.util.List;
 
 import android.bignerdranch.learn2survive.R;
+import android.bignerdranch.learn2survive.data.repository.ScenarioRepository;
 import android.bignerdranch.learn2survive.domain.model.DisasterScenario;
+import android.bignerdranch.learn2survive.domain.model.DisasterSimulationType;
 import android.bignerdranch.learn2survive.domain.repository.SimulationRepository;
 import android.bignerdranch.learn2survive.data.remote.SimulationRepositoryImpl;
 import android.bignerdranch.learn2survive.ui.simulation.adapters.SimulationCardAdapter;
@@ -48,7 +50,7 @@ public class SimulationsListActivity extends AppCompatActivity {
 
         adapter = new SimulationCardAdapter(scenario -> {
             Intent intent = new Intent(this, ImmersiveScenarioActivity.class);
-            intent.putExtra(ImmersiveScenarioActivity.EXTRA_SCENARIO_ID, scenario.getId());
+            intent.putExtra(ImmersiveScenarioActivity.EXTRA_SCENARIO_ID, resolveScenarioId(scenario));
             startActivity(intent);
         });
         recyclerView.setAdapter(adapter);
@@ -57,6 +59,31 @@ public class SimulationsListActivity extends AppCompatActivity {
             getSupportActionBar().setTitle("Disaster Simulations");
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         }
+    }
+
+    /**
+     * Firestore scenario documents may use their own IDs. Resolve them to the
+     * immersive scenario IDs known to ScenarioRepository, falling back to the
+     * document ID when it already matches a playable scenario.
+     */
+    private String resolveScenarioId(DisasterScenario scenario) {
+        if (scenario.getId() != null
+                && ScenarioRepository.getInstance().getScenario(scenario.getId()) != null) {
+            return scenario.getId();
+        }
+        if (scenario.getType() != null) {
+            switch (scenario.getType()) {
+                case EARTHQUAKE:
+                    return "earthquake_first_60_seconds";
+                case TYPHOON:
+                    return "typhoon_safe_choice";
+                case FLOOD:
+                    return "flood_rising_decisions";
+                case FIRE:
+                    return "fire_safe_way";
+            }
+        }
+        return scenario.getId();
     }
 
     private void loadSimulations() {

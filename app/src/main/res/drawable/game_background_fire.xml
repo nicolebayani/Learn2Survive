@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Base gradient -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="90"
+                android:startColor="#FFB71C1C"
+                android:centerColor="#FFD32F2F"
+                android:endColor="#FFB71C1C"
+                android:type="linear" />
+        </shape>
+    </item>
+
+    <!-- Flame pattern -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="45"
+                android:startColor="#30FF9800"
+                android:centerColor="#00FF9800"
+                android:endColor="#30FF9800"
+                android:type="linear" />
+        </shape>
+    </item>
+
+    <!-- Ember effect -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="135"
+                android:startColor="#20FF5722"
+                android:centerColor="#00FF5722"
+                android:endColor="#20FF5722"
+                android:type="linear" />
+        </shape>
+    </item>
+</layer-list>
